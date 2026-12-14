@@ -1,0 +1,641 @@
+\documentclass[t, aspectratio=169, 10pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+% --- Layout margins calibrated for HUST 16:9 red template ---
+\def\slideContentLeftMargin{0.60cm}
+\def\slideContentRightMargin{0.60cm}
+\def\hustHeaderHeight{0.82cm}
+\def\slideContentTopPadding{0pt}
+
+\usepackage[red, 169]{beamerthemeHUST}
+
+% --- Harmonized HUST Red Academic Palette ---
+\definecolor{hustdark}{HTML}{8C0E1B}
+\definecolor{hustlight}{HTML}{FDF2F3}
+\definecolor{husttint}{HTML}{F9E4E6}
+\definecolor{slate}{HTML}{222933}
+\definecolor{muted}{HTML}{556070}
+\definecolor{okgreen}{HTML}{166534}
+\definecolor{bordergray}{HTML}{D8DEE6}
+
+\setbeamercolor{structure}{fg=hustprimary}
+\setbeamercolor{alerted text}{fg=hustprimary}
+\setbeamercolor{normal text}{fg=slate}
+\setbeamercolor{itemize item}{fg=hustprimary}
+\setbeamercolor{itemize subitem}{fg=hustdark}
+\setbeamercolor{enumerate item}{fg=hustprimary}
+\setbeamercolor{block title}{bg=hustprimary,fg=white}
+\setbeamercolor{block body}{bg=hustlight,fg=slate}
+\setbeamercolor{block title alerted}{bg=hustdark,fg=white}
+\setbeamercolor{block body alerted}{bg=hustlight,fg=slate}
+
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{itemize subitem}[triangle]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{block title}{size=\footnotesize,series=\bfseries}
+\setbeamerfont{block body}{size=\scriptsize}
+
+\setlength{\leftmargini}{1.15em}
+\setlength{\leftmarginii}{1.0em}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\hypersetup{
+  colorlinks=true,
+  urlcolor=hustprimary,
+  linkcolor=slate
+}
+
+% --- Reusable compact pill/box helpers ---
+\newcommand{\kpi}[2]{%
+  \begin{tikzpicture}[baseline]
+    \node[draw=bordergray, fill=hustlight, rounded corners=3pt, inner sep=3.5pt, text width=2.45cm, align=center] {
+      {\normalsize\bfseries\color{hustprimary}#1}\\[-1pt]
+      {\tiny\color{muted}#2}
+    };
+  \end{tikzpicture}%
+}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\pass}{\textbf{\color{okgreen}PASS}}
+
+% --- Title page positioning & alignment (avoids top-left logo & right halftone ring) ---
+\renewcommand{\titlePageTitleX}{-0.35cm}
+\renewcommand{\titlePageTitleY}{-0.10cm}
+\renewcommand{\hustTitleAlign}{\alignLeft}
+\renewcommand{\hustSubtitleAlign}{\alignLeft}
+\renewcommand{\hustAuthorAlign}{\alignLeft}
+\renewcommand{\hustInstAlign}{\alignLeft}
+
+\title{\texorpdfstring{\huge VTix: High-Concurrency\\Event Ticketing Platform}{VTix: High-Concurrency Event Ticketing Platform}}
+\subtitle{\texorpdfstring{\normalsize IT3120E — System Analysis \& Design \;\textbar\; Instructor: Dr.\ Nguyen Huu Duc}{IT3120E - System Analysis and Design}}
+\author{\texorpdfstring{%
+  \small Member A (Lead) \;\textbullet\; Member B \;\textbullet\; Member C \;\textbullet\; Member D \;\textbullet\; Member E
+}{Member A, Member B, Member C, Member D, Member E}}
+\institute{School of ICT (SoICT), HUST \;\textbar\; December 2026}
+
+\useThinBar
+\useStyleHustFull
+
+\begin{document}
+
+% ============================================================================
+% SLIDE 1: TITLE PAGE
+% ============================================================================
+\hidePageNumber
+\husttitlepage
+
+\resetPageCount
+\showPageNumber
+
+% ============================================================================
+% SLIDE 2: AGENDA / OUTLINE
+% ============================================================================
+\begin{frame}{Agenda}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{block}{1. Problem, Scope \& Domain (Slides 3--5)}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Real-world AS-IS concert launch failures (155k fans, 1s crash)
+          \item 14 active Use Cases + \code{UC-I01} across 3 RBAC subdomains
+          \item Conceptual Domain Model \& enforced business rules
+        \end{itemize}
+      \end{block}
+      \vspace{0.14cm}
+      \begin{block}{2. Core Behavioral Flows (Slides 6--7)}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \code{UC07}: Atomic seated lock \& standing GA capacity counter
+          \item \code{UC08}: Live VietQR/SePay payment, CAS \& late-callback recovery
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{block}{3. Architecture \& Concurrency (Slides 8--13)}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Weighted architecture evaluation (VTix Hybrid: 4.85 / 5.00)
+          \item Subdomain isolation (\code{vtix.*}, \code{gate.*}, \code{organizer.*}) \& rate limits
+          \item Hexagonal Ports \& Adapters ($I = 0.00$ domain core)
+          \item Space-Based Zone PUs, offline Ed25519 CAP-AP gate \& sizing
+        \end{itemize}
+      \end{block}
+      \vspace{0.14cm}
+      \begin{block}{4. Verification, Demo \& Reflection (Slides 14--16)}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item 26/26 automated tests, 2,000-user load test \& 2,174 req/s swarm
+          \item 5--6 min live demo plan (Members A--E), trade-offs \& references
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.25cm}
+  \centering
+  \kpi{18 Diagrams}{Verified UML 4+1}\hspace{0.16cm}
+  \kpi{7 Ports}{Zero-Dep Core}\hspace{0.16cm}
+  \kpi{3 Subdomains}{Strict RBAC}\hspace{0.16cm}
+  \kpi{26 / 26}{Tests Passing}\hspace{0.16cm}
+  \kpi{0 Oversells}{2,000-User Load}
+\end{frame}
+
+% ============================================================================
+% SLIDE 3: REAL-WORLD PROBLEM (AS-IS)
+% ============================================================================
+\begin{frame}{Real-World Problem: AS-IS Flash-Sale Failures}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.485\textwidth}
+      \footnotesize
+      \textbf{Evidence: Vietnam Concert Launches (Nov--Dec 2024)}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \textbf{155,000 concurrent fans} queued simultaneously for \textit{Anh Trai Vuot Ngan Chong Gai} (Lao Dong, 2024).
+        \item \alert{\textbf{1-Second Availability Collapse:}} Monolithic DB saturated instantly under seat-lock contention.
+        \item \alert{\textbf{Paid Without Ticket:}} Delayed payment callbacks arrived after seat-hold expiry; funds deducted yet orders cancelled.
+        \item \alert{\textbf{Venue Wi-Fi Outages \& Fraud:}} Stadium network congestion stalls online-only scanners; static QR screenshots enable cloning.
+      \end{itemize}
+
+      \vspace{0.12cm}
+      \begin{block}{Engineering Focus of VTix}
+        Prioritize \textbf{high-concurrency OLTP integrity} ($\sim$25--35 GB/yr relational data) over unnecessary PB-scale infrastructure: fair waiting room, atomic zone locking, zero dropped paid orders, and offline-capable gate check-in.
+      \end{block}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=5.75cm, keepaspectratio]{../../diagrams/out/02a-activity-as-is.png}\\[-1pt]
+      {\scriptsize\color{muted} AS-IS flash-sale activity: DB collapse \& delayed-callback failures}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 4: SCOPE & ACTORS
+% ============================================================================
+\begin{frame}{System Scope, Actors \& Subdomain Isolation}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \scriptsize
+      \textbf{Scope:} \textbf{14 active Use Cases} (\code{UC01}--\code{UC10}, \code{UC12}--\code{UC15}) + \textbf{1 included UC} (\code{UC-I01}: Verify Purchase Eligibility).
+      {\color{muted}(Resale \code{UC11} intentionally excluded to keep ticket lifecycle focused on primary sales \& P2P transfer \code{UC10}.)}
+
+      \vspace{0.08cm}
+      \renewcommand{\arraystretch}{1.08}
+      \setlength{\tabcolsep}{3.5pt}
+      \begin{tabularx}{\linewidth}{@{}p{1.35cm} >{\raggedright\arraybackslash}p{1.75cm} L@{}}
+        \toprule
+        \textbf{Subdomain} & \textbf{Primary Actors} & \textbf{Capabilities \& Isolation} \\
+        \midrule
+        \code{vtix.*} & \code{Guest}, \code{Customer} & Browse, waiting room, seat hold, VietQR pay, QR \& transfer (\code{UC04}--\code{10}, \code{15}) \\
+        \code{gate.*} & \code{GateStaff} & Camera QR \& manual check-in, offline Ed25519 (\code{UC13}); \code{403} on Ops \\
+        \code{organizer.*} & \code{Organizer}, \code{PlatformAdmin} & Event CRUD, approval, vouchers, cancel, T+7 payout, PU ops (\code{UC01}--\code{03}, \code{12}, \code{14}) \\
+        \bottomrule
+      \end{tabularx}
+
+      \vspace{0.10cm}
+      \begin{block}{External Secondary Systems}
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \code{PaymentGateway}: Live \textbf{VietQR + SePay}, \code{VNPay} HMAC-SHA512, \code{Fake}.
+          \item \code{EmailService}: Real \textbf{Gmail / Purelymail SMTPS (:465)}.
+          \item \code{BankingSystem} (T+7 payouts/refunds) \& \code{CaptchaService} (Turnstile).
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=5.85cm, keepaspectratio]{../../diagrams/out/01-use-case.png}\\[-1pt]
+      {\scriptsize\color{muted} System Use Case Diagram (14 active UCs + UC-I01)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 5: DOMAIN MODEL & CORE LIFECYCLE STATES
+% ============================================================================
+\begin{frame}{Conceptual Domain Model \& Core Business Rules}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \scriptsize
+      \textbf{15 Conceptual Entities} (no types/FKs): \code{User}, \code{Session}, \code{Event}, \code{Zone}, \code{Seat}, \code{QueueEntry}, \code{SeatHold}, \code{Order}, \code{OrderItem}, \code{PaymentTransaction}, \code{Ticket}, \code{TicketTransfer}, \code{PromoCode}, \code{CheckinRecord}, \code{Settlement}. {\color{muted}(\code{OutboxEvent}: ADR-004.)}
+
+      \vspace{0.04cm}
+      \begin{block}{Key Business Rules Enforced}
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \textbf{4-Ticket Cap (BR-05):} \code{owned + held + requested <= 4} per account.
+          \item \textbf{7m + 10m CAS (BR-06/07):} 7m hold; CAS \code{Held -> PaymentPending} adds $\le$10m (max 1 pending/user).
+          \item \textbf{T$-$24h Freeze (BR-14):} Transfers lock 24h pre-show; transfer rotates \code{qrVersion + 1} (BR-12).
+          \item \textbf{T+7 Settlement (BR-18):} Escrow unlocks at \code{T\_actual + 7d}, respecting reschedules \& cancel Sagas.
+        \end{itemize}
+      \end{block}
+
+      \vspace{0.04cm}
+      \textbf{Canonical Lifecycles:}
+      \begin{itemize}\setlength{\itemsep}{0.5pt}
+        \item \textbf{Order:} \code{Held} $\to$ \code{PaymentPending} $\to$ \code{Confirmed}/\code{Expired}/\code{Refunded}
+        \item \textbf{Ticket:} \code{Active} $\to$ \code{TransferPending} $\to$ \code{CheckedIn}/\code{Revoked}
+        \item \textbf{Event:} \code{Draft} $\to$ \code{OnSale} $\to$ \code{Frozen} $\to$ \code{Live} $\to$ \code{Settled}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=5.85cm, keepaspectratio]{../../diagrams/out/03-domain-model.png}\\[-1pt]
+      {\scriptsize\color{muted} VTix Conceptual Domain Class Diagram}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 6: DEEP DIVE — UC07 SELECT & HOLD SEATS
+% ============================================================================
+\begin{frame}{Deep Dive: UC07 Select \& Hold Seats}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.385\textwidth}
+      \scriptsize
+      \textbf{Strict ECB (B--C--E) Control Flow:}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \textbf{Eligibility Guard (\code{UC-I01}):} Verifies user-bound HMAC admission token, consumes one-time \code{jti} (C05), and enforces 4-ticket cap (C09).
+        \item \textbf{Atomic Seated Lock:} Owning \code{SalesPU} locks all selected seats atomically in memory and mirrors \code{SeatHold} (7m TTL) to standby PU.
+        \item \textbf{Standing GA Counter (C11):} Non-numbered zones decrement \code{capacity - soldCount - heldCount} atomically in PU memory.
+        \item \textbf{Zero Partial Locks (C08):} Millisecond conflict aborts cleanly and suggests nearest free seats in the same zone.
+        \item \textbf{Transparent Failover (C12):} Primary PU failure routes directly to the promoted standby PU holding mirrored state.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.59\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=5.8cm, keepaspectratio]{../../diagrams/out/07-uc07-sequence.png}\\[-1pt]
+      {\scriptsize\color{muted} UC07 Sequence Diagram: Eligibility guard, atomic lock \& conflict UX}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 7: FINANCIAL RELIABILITY — UC08 VIETQR PAYMENT
+% ============================================================================
+\begin{frame}{Financial Reliability: UC08 VietQR Payment \& Recovery}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.435\textwidth}
+      \scriptsize
+      \textbf{Eliminating ``Paid Without Ticket'' (ADR-005):}
+      \begin{itemize}\setlength{\itemsep}{2.5pt}
+        \item \textbf{Live VietQR + SePay:} Real NAPAS 247 bank transfer QR verified via HTTPS webhook (Tailscale Funnel); swappable with \code{VNPay} (HMAC-SHA512) \& \code{Fake}.
+        \item \textbf{Atomic CAS Extension:} \code{Held -> PaymentPending} adds +10m ($\le$17m total); buyer self-cancel (\code{-> Expired}) releases seats immediately.
+        \item \textbf{Idempotent Webhooks (C14/C16):} DB \code{UNIQUE(order\_id, gateway\_txn\_id)} ignores duplicates; double-payment auto-refunds.
+        \item \textbf{Late-Callback Recovery (C13):} Payment arriving after expiry reclaims seats if free, else triggers instant \code{RefundPending -> Refunded}.
+        \item \textbf{60s Reconciler (C15) \& Outbox:} Recovers dropped webhooks; commits \code{Order + Tickets + OutboxEvent} in one ACID transaction.
+      \end{itemize}
+
+      \vspace{0.08cm}
+      \begin{block}{Financial Integrity Invariant}
+        \centering
+        \textbf{0 dropped paid orders} (\code{paidWithoutTicket = 0}) across all chaos \& load runs.
+      \end{block}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=5.8cm, keepaspectratio]{../../diagrams/out/09-uc08-payment-sequence.png}\\[-1pt]
+      {\scriptsize\color{muted} UC08 Sequence: VietQR, CAS, C13 late callback \& C15 Reconciler}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 8: ARCHITECTURE STYLE SELECTION
+% ============================================================================
+\begin{frame}{Architecture Style Selection \& Space-Based Mapping}
+  \centering
+  \scriptsize
+  \renewcommand{\arraystretch}{1.15}
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    \textbf{Architecture Characteristic (Weight)} & \textbf{Monolith} & \textbf{Service-Based} & \textbf{Microservices} & \textbf{Event-Driven} & \textbf{Space-Based} & \cellcolor{husttint}\textbf{\color{hustprimary}VTix Hybrid} \\
+    \midrule
+    Flash-Sale Elasticity (30\%)        & 1 & 3 & 4 & 4 & 5 & \cellcolor{hustlight}\textbf{5} \\
+    Data Integrity / 0 Oversell (25\%)  & 4 & 4 & 2 & 2 & 3 & \cellcolor{hustlight}\textbf{5} \\
+    Fault Tolerance \& Offline (20\%)   & 2 & 3 & 4 & 4 & 4 & \cellcolor{hustlight}\textbf{5} \\
+    Simplicity \& 5-Student Cost (15\%) & 5 & 4 & 1 & 3 & 2 & \cellcolor{hustlight}\textbf{4} \\
+    Portability \& Testability (10\%)   & 4 & 4 & 2 & 3 & 2 & \cellcolor{hustlight}\textbf{5} \\
+    \midrule
+    \textbf{Weighted Score (/ 5.00)}    & \textbf{2.85} & \textbf{3.50} & \textbf{2.85} & \textbf{3.25} & \textbf{3.55} & \cellcolor{husttint}\textbf{\color{hustprimary}4.85} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.20cm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      \begin{block}{Why Hybrid Wins (ADR-001)}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Space-Based} confined \textit{only} to hot seat-holding (100$\times$ spike).
+          \item \textbf{Service-Based + ACID DB} handles checkout \& finance (bounded by finite venue seats).
+          \item \textbf{Event-Driven Outbox} decouples SMTPS emails \& cancel refund Sagas.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.535\textwidth}
+      \begin{block}{Richards \& Ford Space-Based Mapping (\code{l05} p.40)}
+        \scriptsize
+        \renewcommand{\arraystretch}{1.12}
+        \begin{tabularx}{\linewidth}{@{}l L@{}}
+          \textbf{Processing Units:} & \code{SalesPU-1} (Zones A/B) \& \code{SalesPU-2} (Zones C/D) \\
+          \textbf{In-Memory Grid:}   & Partitioned \code{SeatInventory} + mirrored \code{SeatHold} ($<$2 GB) \\
+          \textbf{Data Writer:}      & Sync ACID commit on payment (no financial write-behind) \\
+          \textbf{Messaging / Mgr:}  & Waiting Room + Outbox Broker / Scheduled pre-warm scaling \\
+        \end{tabularx}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 9: COMPONENT & SUBDOMAIN ISOLATION
+% ============================================================================
+\begin{frame}{Component Architecture \& Subdomain Isolation}
+  \centering
+  \includegraphics[width=0.98\textwidth, height=3.55cm, keepaspectratio]{../../diagrams/out/15-component-architecture.png}
+
+  \vspace{0.15cm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{block}{3 Isolated Nginx Subdomains (\code{nginx/nginx.conf})}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \code{vtix.*} $\to$ Public Customer SPA (\code{:3000}, \code{vtix\_session}, 0 internal routes; \code{/internal/*} returns \code{404}).
+          \item \code{gate.*} $\to$ \code{GateStaff} scanner (\code{:3001}, \code{vtix\_internal\_session}); Organizer/Ops APIs blocked \code{403}.
+          \item \code{organizer.*} $\to$ \code{Organizer} Center (\code{:3001}); event CRUD, vouchers, T+7 payouts, PU failover ops.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{block}{Defense-in-Depth Traffic Controls}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{3-Tier Rate Limiting:} \code{5r/m} on \code{/api/auth/*} (anti-Argon2id CPU DoS), \code{5r/s} on \code{/api/sales/hold}, \code{20r/s} browse.
+          \item \textbf{2s Micro-Cache:} Nginx caches \code{GET /api/events} for 2s (absorbs $\sim$95\% homepage F5 storms).
+          \item \textbf{Unthrottled Signed Webhooks:} \code{/api/webhooks/*} bypasses IP throttles; app adds per-\code{userId} Token-Bucket (\code{429}).
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 10: PORTABLE DESIGN (PORTS & ADAPTERS)
+% ============================================================================
+\begin{frame}{Portable Design: Hexagonal Ports \& Adapters}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.405\textwidth}
+      \scriptsize
+      \textbf{Zero-Dependency Domain Core:}
+      \begin{itemize}\setlength{\itemsep}{2.5pt}
+        \item \code{domain.model} ($Ca=6, Ce=0, \mathbf{I=0.00}$) and \code{domain.ports} ($Ca=13, Ce=0, \mathbf{I=0.00}$).
+        \item \textbf{0 cyclic dependencies} across all logical packages.
+        \item \textbf{Proven C++20 Port (\code{app-cpp/}):} 7 pure virtual Ports + OpenSSL Ed25519; 32 OS threads run 2,000 buyers in \textbf{12.5 ms} (p95 \textbf{0.435 ms}, 0 oversells, ASan/UBSan clean).
+      \end{itemize}
+
+      \vspace{0.08cm}
+      \begin{block}{7 Core Ports + Swappable Adapters}
+        \begin{itemize}\setlength{\itemsep}{1pt}
+          \item \code{QueueStorePort}: Redis 7 / In-Memory
+          \item \code{SeatGridPort}: Zone PU RPC / Local Worker PU
+          \item \code{OrderRepositoryPort}: PostgreSQL 16 / SQLite WAL
+          \item \code{PaymentGatewayPort}: VietQR-SePay / VNPay / Fake
+          \item \code{TicketSignerPort}: Persistent Ed25519
+          \item \code{EmailServicePort}: Gmail / Purelymail SMTPS
+          \item \code{EventBusPort}: Outbox Broker / In-Memory Bus
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.575\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=5.85cm, keepaspectratio]{../../diagrams/out/14-design-class-ports.png}\\[-1pt]
+      {\scriptsize\color{muted} Design Class Diagram: Hexagonal Ports \& Adapters Blueprint}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 11: CONCURRENCY & FAILOVER (PROCESS VIEW)
+% ============================================================================
+\begin{frame}{Concurrency, Partitioning \& Failover (Process View)}
+  \centering
+  \includegraphics[width=0.98\textwidth, height=3.70cm, keepaspectratio]{../../diagrams/out/16-process-concurrency.png}
+
+  \vspace{0.16cm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.315\textwidth}
+      \begin{block}{Zone PU Mirroring}
+        \code{PU-1} owns Zones A/B (standby C/D); \code{PU-2} owns C/D (standby A/B). Eliminates Space-Based data collisions; live \code{PU-1} crash promotes \code{PU-2} standby (C12).
+      \end{block}
+    \end{column}
+    \begin{column}{0.325\textwidth}
+      \begin{block}{Sync DB Anti-Oversell}
+        Only pre-payment holds live in PU RAM. Confirmed orders commit \textbf{synchronously} to DB with partial \code{UNIQUE(event\_id, seat\_id)} + \code{CHECK(sold\_count <= capacity)}.
+      \end{block}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{block}{Startup Hydration}
+        On container restart, \code{hydrateSoldTickets()} reloads every confirmed seat and standing count from SQLite/PG into PU memory before serving traffic.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 12: OFFLINE GATE CHECK-IN (CAP-AP TRADE-OFF)
+% ============================================================================
+\begin{frame}{Offline Gate Check-in: Conscious CAP-AP Trade-Off}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.435\textwidth}
+      \scriptsize
+      \textbf{Surviving Stadium Wi-Fi / 4G Outages (ADR-006):}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \textbf{CAP-AP Choice:} Prioritize gate \textbf{Availability} over real-time cross-gate consistency so 40,000 fans never stall outside doors.
+        \item \textbf{Persistent Ed25519 Key:} RFC 8032 signing key persisted to \code{/app/data/ed25519.key.json}; issued tickets stay verifiable across restarts.
+        \item \textbf{T$-$24h Freeze \& Snapshot:} Transfers lock 24h pre-show; \code{gate.*} downloads AES-256-GCM encrypted zone snapshot + Ed25519 public key.
+        \item \textbf{100\% Offline Verification:} Camera (\code{jsQR}) verifies Ed25519 signatures locally via WebCrypto (0 network calls); tampered QR rejected (C24).
+        \item \textbf{Post-Reconnect Conflict Alert (C23):} \code{syncOfflineBatch()} uploads scan logs and alerts venue security if two offline gates scanned a cloned QR.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=5.8cm, keepaspectratio]{../../diagrams/out/10-uc13-offline-checkin-sequence.png}\\[-1pt]
+      {\scriptsize\color{muted} UC13 Sequence: Offline Ed25519 verification \& C23 conflict sync}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 13: STORAGE SIZING, CAPACITY & DEPLOYMENT
+% ============================================================================
+\begin{frame}{Storage Sizing, Capacity \& Two-Tier Deployment}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.515\textwidth}
+      \centering
+      \includegraphics[width=\linewidth, height=4.05cm, keepaspectratio]{../../diagrams/out/17-deployment-cloud-venue.png}
+      \vspace{0.10cm}
+      \begin{block}{Live Deployment (Docker Compose)}
+        Deployed on \code{homecoming} (\code{100.98.236.6}): \code{node:22-alpine} + \code{nginx:1.27-alpine}, 3 \code{nip.io} subdomains, Tailscale Funnel HTTPS, Gmail SMTPS. Identical stack targets OCI Ampere A1 / GCP Singapore.
+      \end{block}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \scriptsize
+      \textbf{Quantitative Sizing (5M Tickets, 2,000 Events/yr):}
+      \vspace{0.06cm}
+      \renewcommand{\arraystretch}{1.12}
+      \setlength{\tabcolsep}{3.5pt}
+      \begin{tabularx}{\linewidth}{@{}l L@{}}
+        \toprule
+        \textbf{Dimension} & \textbf{Target / Sizing (ADR-007)} \\
+        \midrule
+        Relational DB & $\sim$10 GB raw $\to$ \textbf{25--35 GB/yr} (indexes + 30\% bloat); Hot 50--70 GB; 10-yr cold S3/R2 \\
+        Static QR/PDF & \textbf{0 GB} (generated dynamically from Ed25519 payload) \\
+        Hot Flash RAM & \textbf{$<$2 GB} (200k queue $\sim$100 MB; 50k seats $\sim$10 MB) \\
+        Waiting Room & \textbf{150k--250k} concurrent users (500k+ w/ Edge) \\
+        Sales PUs & \textbf{2k--5k} active buyers (20k--40k hold ops/s) \\
+        Checkout TPS & \textbf{300--500} paid/s (PG 8vCPU: 1.5k--3k write TPS) \\
+        Baseline Tier & 2 Core + 2 PU + Redis + PG 4vCPU (99\% time) \\
+        Flash Pre-Warm & 1h pre $\to$ 2h post: 6--8 Queue + 4--6 PU + PG 8vCPU \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 14: VERIFICATION — TESTS, LOAD TEST & LIVE PROOF
+% ============================================================================
+\begin{frame}{Verification: Tests, Load Test \& Live Payment Proof}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.505\textwidth}
+      \textbf{\footnotesize 2,000-User Load Test (\code{app/load\_test.js})}
+      \vspace{0.08cm}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.15}
+      \setlength{\tabcolsep}{3.5pt}
+      \begin{tabularx}{\linewidth}{@{}L r r c@{}}
+        \toprule
+        \textbf{Metric} & \textbf{Observed} & \textbf{NFR Target} & \textbf{Status} \\
+        \midrule
+        Concurrent Buyers / Seats & 2,000 / 100 & 2,000 / 100 & \pass \\
+        Confirmed Tickets Sold & \textbf{100} & 100 & \pass \\
+        Seat Oversells (\code{oversell}) & \textbf{0} & 0 (NFR-04) & \pass \\
+        Paid Without Ticket & \textbf{0} & 0 (NFR-05) & \pass \\
+        Hold Conflicts Handled & 1,900 & Graceful & \pass \\
+        Latency \code{p50 / p95} & \textbf{0.117 / 5.755 ms} & $<$50 ms & \pass \\
+        Total Flash-Sale Run & \textbf{1.38 s} & $<$5 s & \pass \\
+        \bottomrule
+      \end{tabularx}
+
+      \vspace{0.14cm}
+      \begin{block}{Live HTTP Swarm (\code{app/simulate\_users.js})}
+        Sustained \textbf{2,174 req/s} against live Nginx + Node.js stack; verified 2s micro-cache absorption and \code{429 + Retry-After} rate-limit enforcement.
+      \end{block}
+    \end{column}
+    \begin{column}{0.465\textwidth}
+      \begin{block}{26 / 26 Automated Tests Passing ($<$1 s)}
+        \code{node {-}{-}test app/test/*.test.js} verifies edge cases \code{C01}--\code{C31} ($\sim$0.9 s incl.\ Argon2id):
+        \begin{itemize}\setlength{\itemsep}{1.8pt}
+          \item \textbf{Queue:} Fisher-Yates shuffle, 1-slot dedup, 5m grace, 1-use \code{jti}.
+          \item \textbf{Sales \& PU:} 4-ticket cap, standing GA \code{CHECK}, live \code{PU-1} crash failover to \code{PU-2}.
+          \item \textbf{Payment:} CAS +10m, C13 late callback reclaim/auto-refund, C14 duplicate idempotency, C15 reconciler, C16 double-pay refund, C17 promo counter.
+          \item \textbf{Gate \& RBAC:} T$-$24h freeze, \code{qrVersion+1}, offline Ed25519 tamper reject (C24), C23 dual-gate conflict, \code{404}/\code{403} isolation.
+        \end{itemize}
+      \end{block}
+
+      \vspace{0.12cm}
+      \begin{block}{Live Real-Money VietQR + SePay Proof}
+        Real \textbf{2,000 VND} bank transfer $\to$ SePay HTTPS webhook over Tailscale Funnel $\to$ ticket \code{TKT-67AD51EA33} issued \& Gmail SMTPS email delivered.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 15: LIVE DEMO WALKTHROUGH
+% ============================================================================
+\begin{frame}{Live Demo Walkthrough (5--6 Minutes, Members A--E)}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.24}
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabularx}{\textwidth}{@{}c l l L@{}}
+    \toprule
+    \textbf{Step} & \textbf{Presenter} & \textbf{Subdomain} & \textbf{Live Demonstration Scenario \& Verified Capabilities} \\
+    \midrule
+    \textbf{1 (1.0m)} & \textbf{Member A} & \code{vtix.*} & Browse concerts, Argon2id login, Waiting Room admission, atomic seat hold (seated + standing GA) and millisecond seat conflict suggestions (\code{UC04}--\code{UC07}). \\
+    \textbf{2 (1.5m)} & \textbf{Member B} & \code{vtix.*} & Scan real \textbf{2,000 VND VietQR} on phone $\to$ live SePay HTTPS webhook confirms order $\to$ instant Ed25519 QR ticket \& Gmail SMTPS receipt; demo self-cancel (\code{UC08}, \code{UC09}). \\
+    \textbf{3 (1.0m)} & \textbf{Member C} & \code{vtix.*} / \code{gate.*} & Transfer ticket (\code{UC10}) showing \code{qrVersion+1} revoking old QR; prove strict subdomain isolation (\code{404} on public \code{/internal/*}, \code{403} on cross-role APIs). \\
+    \textbf{4 (1.5m)} & \textbf{Member D} & \code{gate.*} & Scan QR via live camera (\code{jsQR}); toggle \textbf{Offline Mode} $\to$ verify Ed25519 locally $\to$ simulate \code{C23} dual-gate duplicate scan \& security conflict alert on reconnect (\code{UC13}). \\
+    \textbf{5 (1.0m)} & \textbf{Member E} & \code{organizer.*} & Publish live event synced to \code{vtix.*}, inspect T+7 settlement, trigger \code{PU-1} crash $\to$ \code{PU-2} failover, and run \code{26/26} tests + \code{2,000}-user load test (\code{UC01}, \code{UC14}). \\
+    \bottomrule
+  \end{tabularx}
+
+  \vspace{0.18cm}
+  \begin{block}{Defense Contingency}
+    Primary demo runs live on \code{homecoming} (\code{100.98.236.6}) with Tailscale Funnel HTTPS; identical local Docker/Node SQLite WAL stack serves as zero-latency offline backup if classroom Wi-Fi drops.
+  \end{block}
+\end{frame}
+
+% ============================================================================
+% SLIDE 16: TRADE-OFFS, LESSONS LEARNED & REFERENCES
+% ============================================================================
+\begin{frame}{Trade-Offs, Lessons Learned \& References}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Key Architectural Trade-Offs}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item \textbf{Offline CAP-AP Check-in:} Accepts a brief window where two offline gates could admit a cloned QR; mitigated by T$-$24h transfer freeze, zone-bound gates, Ed25519 signatures, and instant post-sync \code{C23} alerts.
+          \item \textbf{SQLite WAL Prototype vs.\ Production Cluster:} Single-node SQLite WAL validates concurrency, failover, and \code{UNIQUE}/\code{CHECK} invariants locally; production swaps in PostgreSQL 16 + Redis 7 behind the same 7 Ports.
+        \end{itemize}
+      \end{block}
+
+      \vspace{0.14cm}
+      \begin{block}{Engineering Lessons Learned}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Confine Space-Based complexity strictly to flash-sale seat holding; keep financial commits synchronous ACID.
+          \item Subdomain \& RBAC isolation shrinks attack surface and shields venue entry from public sale traffic.
+          \item Idempotent webhooks, 60s Reconciler, persisted Ed25519 keys, and startup hydration prevent silent edge-case bugs.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{References}
+        \begin{enumerate}\setlength{\itemsep}{3.5pt}
+          \item M.\ Richards and N.\ Ford, \textit{Fundamentals of Software Architecture: An Engineering Approach}, O'Reilly Media, 2020 (Space-Based \& Event-Driven styles, \code{l05} pp.\ 39--40).
+          \item P.\ Kruchten, ``The 4+1 View Model of Architecture,'' \textit{IEEE Software}, vol.\ 12, no.\ 6, pp.\ 42--50, Nov.\ 1995.
+          \item A.\ Dennis, B.\ Wixom, and D.\ Tegarden, \textit{Systems Analysis and Design: An Object-Oriented Approach with UML}, 6th ed., Wiley, 2020.
+          \item Lao Dong Newspaper, ``Concert ticketing site crashed after 1 second'' (Nov.\ 2024) \& ``Audience faced ticket errors after payment deduction'' (Dec.\ 2024).
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 17: THANK YOU & Q&A
+% ============================================================================
+\hidePageNumber
+\hustcontactpage{\vspace*{0.2cm}\Huge THANK YOU \& Q\&A}{%
+  \vspace{-0.15cm}
+  {\large\bfseries\color{slate} VTix — High-Concurrency Event Ticketing Platform}\\[5pt]
+  {\small\color{muted} IT3120E — System Analysis \& Design \;\textbar\; SoICT, HUST}\\[2pt]
+  {\small\color{muted} Instructor: Dr.\ Nguyen Huu Duc}\\[10pt]
+
+  \textbf{\color{hustprimary}Team Members (5):}\\[2pt]
+  {\footnotesize Member A (Lead) \textbullet{} Member B \textbullet{} Member C \textbullet{} Member D \textbullet{} Member E}\\[10pt]
+
+  \textbf{\color{hustprimary}Key Verified Deliverables:}\\[2pt]
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item \footnotesize 18 UML 4+1 Diagrams \& 7 Architecture Decision Records
+    \item \footnotesize 3 Isolated Subdomains (\code{vtix.*}, \code{gate.*}, \code{organizer.*}) + Live VietQR/SePay
+    \item \footnotesize 26/26 Automated Tests, \code{0} Oversells (2,000 Users), 2,174 req/s Swarm
+  \end{itemize}
+
+  \vspace{0.25cm}
+  {\normalsize\itshape\color{hustprimary} We welcome your questions and feedback!}
+}
+
+\end{document}
