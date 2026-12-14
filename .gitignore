@@ -1,0 +1,34 @@
+# Secrets, runtime data & local credentials (NEVER COMMIT)
+app/.env
+app/.env.*
+!app/.env.example
+app/data/
+*.key.json
+*.db
+*.db-shm
+*.db-wal
+
+# Dependencies & compiled binaries
+app/node_modules/
+app-cpp/build/
+app-cpp/build_cmake/
+tools/plantuml.jar
+
+# Intermediate report & LaTeX build artifacts (keep final PDFs + rendered diagram PNGs)
+report/build/VTix_Report.html
+report/slides/preview/
+report/slides/*.aux
+report/slides/*.log
+report/slides/*.nav
+report/slides/*.out
+report/slides/*.snm
+report/slides/*.toc
+report/slides/*.vrb
+report/slides/*.fls
+report/slides/*.fdb_latexmk
+report/slides/*.synctex.gz
+
+# OS / Editor junk
+.DS_Store
+*.swp
+*.swo
