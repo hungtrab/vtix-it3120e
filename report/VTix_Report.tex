@@ -1,0 +1,660 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=22mm,top=20mm,bottom=20mm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+% Basic clean chapter and section formatting (no oversized blank chapter headers)
+\titleformat{\chapter}[hang]{\Large\bfseries}{Chapter \thechapter. }{0pt}{}
+\titlespacing*{\chapter}{0pt}{-6pt}{8pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlist{nosep,leftmargin=1.5em}
+\setlist[itemize,2]{label=$\circ$}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\emergencystretch=2em
+
+\begin{document}
+
+% ============================================================================
+% TITLE PAGE & EXECUTIVE SUMMARY
+% ============================================================================
+\begin{titlepage}
+  \centering
+  {\large\bfseries HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY}\\
+  {\normalsize School of Information and Communication Technology (SoICT)}\\[1.4cm]
+
+  \rule{\textwidth}{0.8pt}\\[0.5cm]
+  {\LARGE\bfseries VTix: High Concurrency Event Ticketing Platform}\\[0.3cm]
+  {\large IT3120E System Analysis and Design Group Project Report}\\[0.3cm]
+  \rule{\textwidth}{0.8pt}\\[1.0cm]
+
+  \begin{tabular}{@{}ll@{}}
+    \textbf{Course:} & IT3120E System Analysis and Design \\
+    \textbf{Instructor:} & Dr.\ Nguyen Huu Duc \\
+    \textbf{Team (5 Members):} & Member A (Lead), Member B, Member C, Member D, Member E \\
+    \textbf{Date:} & December 2026 \\
+  \end{tabular}
+
+  \vspace{1.0cm}
+  \begin{flushleft}
+    {\normalsize\bfseries Executive Summary}\\[0.2cm]
+    Major concert ticket launches in Vietnam often fail under sudden traffic spikes. Websites go down within seconds, delayed bank webhooks leave paying buyers without tickets, and stadium WiFi congestion stalls gate check in. \textbf{VTix} addresses these failures with a hybrid architecture combining a stateless virtual waiting room, zone partitioned in memory Sales Processing Units (PUs) for atomic seat holds, synchronous ACID payment confirmation with automatic refund recovery for late callbacks, and three isolated role based subdomains (\code{vtix.*}, \code{gate.*}, \code{organizer.*}) including offline Ed25519 QR verification.
+
+    The design is documented through 18 synchronized UML diagrams and 7 Architecture Decision Records, and verified through a primary Node.js v22 implementation (7 hexagonal ports, bilingual English and Vietnamese web portals, 26 passing automated tests, a 2,000 buyer flash sale benchmark with 0 oversells, a 2,174 req/s live HTTP swarm, and a real 2,000 VND VietQR/SePay bank transfer) together with a runnable C++20 core port (\code{app-cpp/}) using OpenSSL Ed25519 and 32 OS threads.
+  \end{flushleft}
+
+  \vfill
+  {\small Hanoi, December 2026}
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+% ============================================================================
+% CHAPTER 1: PROBLEM STATEMENT
+% ============================================================================
+\chapter{Problem Statement}
+
+\section{Context and Observed Failures}
+Large concert ticket sales in Vietnam have repeatedly exposed concurrency bottlenecks in conventional monolithic ticketing platforms. When ticket sales opened for the \textit{Anh Trai Vuot Ngan Chong Gai} (\textit{Call Me by Fire}) concert on Ticketbox, roughly 155,000 fans joined the queue at the same time. Public news reports documented three main failures:
+\begin{enumerate}
+  \item \textbf{Immediate Availability Collapse:} The web application crashed within one second of opening under heavy seat lock contention on a single database (Lao Dong, Nov 2024).
+  \item \textbf{Paid Without Ticket:} Buyers had money deducted from their bank or digital wallet accounts, yet received ``Sold Out'' or cancellation emails because delayed payment callbacks arrived after seat holds expired, leaving funds stuck for hours (Lao Dong, Dec 2024).
+  \item \textbf{Venue Check In Outages and QR Fraud:} Stadium WiFi and 4G congestion stalls online only gate scanners, while static QR codes allow ticket screenshots to be reused after ownership transfer.
+\end{enumerate}
+
+\section{Functional Scope Overview}
+\textbf{VTix} is an independent event ticketing platform built specifically around these failure modes. It covers \textbf{14 active Use Cases} (\code{UC01} to \code{UC10}, \code{UC12} to \code{UC15}) and \textbf{1 included Use Case} (\code{UC-I01}), served across \textbf{3 isolated RBAC subdomains}: \code{vtix.*} for Customers, \code{gate.*} for GateStaff, and \code{organizer.*} for Organizers and Administrators. Official secondary resale (\code{UC11}) was intentionally excluded from the public customer UI in version 1 to keep the ticket lifecycle centered on primary sales and safe peer to peer transfer (\code{UC10}).
+
+\section{Proposed Solution Summary}
+Instead of building an oversized media cluster, VTix focuses on high concurrency OLTP integrity (about 25 to 35 GB per year of relational data) using a hybrid design:
+\begin{itemize}
+  \item \textbf{Virtual Waiting Room:} Stateless application tier backed by replicated Redis state to absorb 150,000 to 250,000 concurrent buyers fairly using Fisher Yates pre queue shuffling.
+  \item \textbf{Space Based Zone Partitioned Sales PUs (Lecture \code{l05} p.\ 40):} Atomic in memory seat locking per zone with primary and standby mirroring, combined with synchronous ACID database commits (\code{UNIQUE} seat index and \code{CHECK} standing capacity) on payment confirmation.
+  \item \textbf{Real VietQR Bank Payment (\code{PaymentGatewayPort}):} Live VietQR and SePay webhook integration over public HTTPS (Tailscale Funnel), backed by idempotent webhook processing, atomic CAS hold extension, buyer self cancellation, and automatic refund recovery for late callbacks.
+  \item \textbf{Three Isolated Subdomains (\code{nginx/nginx.conf}):} Public Customer portal (\code{vtix.*}, bilingual English and Vietnamese), GateStaff Check in Manager (\code{gate.*}, camera QR, manual lookup, and offline Ed25519 CAP AP verification with a persistent signing key), and Organizer Center (\code{organizer.*}, event publishing, vouchers, revenue and T+7 settlement reports, and PU controls), all protected by Argon2id login, Gmail/Purelymail SMTPS, and three tier rate limiting.
+\end{itemize}
+
+% ============================================================================
+% CHAPTER 2: BUSINESS MODELING
+% ============================================================================
+\chapter{Business Modeling}
+
+\section{Organizational Structure}
+VTix operates as a two sided ticketing platform connecting four operational roles and units:
+\begin{itemize}
+  \item \textbf{Platform Administration (\code{PlatformAdmin}):} Reviews event submissions, enforces venue layout immutability once sales start (\code{BR-17}), and monitors security conflict alerts.
+  \item \textbf{Event Organizers (\code{Organizer}):} Configure venues, seated and standing zones, ticket prices, promo codes, cancellations or reschedules, and receive T+7 settlements.
+  \item \textbf{Venue Gate Operations (\code{GateStaff}):} On site staff operating the isolated gate check in web app (\code{gate.*}, port \code{:3001/gate.html}) bound to assigned venue zones.
+  \item \textbf{Finance and Settlement Ops:} Holds ticket proceeds in escrow until 7 days after the actual event date (\code{BR-18}) and coordinates bank payouts (\code{BankingSystem}) and batch refund Sagas.
+\end{itemize}
+
+\section{Business Processes (Current vs.\ Proposed Flash Sale)}
+Figure~\ref{fig:asis} shows why a conventional single database ticketing site collapses at second zero and drops paid orders when bank callbacks arrive late. Figure~\ref{fig:tobe} shows the proposed VTix process with a fair waiting room, zone partitioned Sales PUs, CAS hold extension, and automatic refund recovery.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.39\textheight,keepaspectratio]{../diagrams/out/02a-activity-as-is.png}
+  \caption{Current flash sale process showing database collapse and delayed callback failures.}
+  \label{fig:asis}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.42\textheight,keepaspectratio]{../diagrams/out/02b-activity-to-be.png}
+  \caption{Proposed VTix flash sale process with waiting room, zone PUs, CAS extension, and refund recovery.}
+  \label{fig:tobe}
+\end{figure}
+
+\section{Conceptual Domain Class Model}
+Following IT3120E conceptual modeling guidelines, Figure~\ref{fig:domain} omits data types, methods, and foreign keys while showing multiplicities and associations across all \textbf{15 conceptual domain entities}: \code{User}, \code{Session}, \code{Event}, \code{Zone}, \code{Seat}, \code{QueueEntry}, \code{SeatHold}, \code{Order}, \code{OrderItem}, \code{PaymentTransaction}, \code{Ticket}, \code{TicketTransfer}, \code{PromoCode}, \code{CheckinRecord}, and \code{Settlement}. (\code{OutboxEvent} is an architectural persistence table defined in \code{ADR-004} rather than a business domain entity.)
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth,height=0.68\textheight,keepaspectratio]{../diagrams/out/03-domain-model.png}
+  \caption{VTix Conceptual Domain Class Diagram (15 conceptual entities).}
+  \label{fig:domain}
+\end{figure}
+
+% ============================================================================
+% CHAPTER 3: REQUIREMENTS ANALYSIS
+% ============================================================================
+\chapter{Requirements Analysis}
+
+\section{Functional Requirements}
+
+\subsection{System Use Case Diagram and Catalog}
+Figure~\ref{fig:usecase} decomposes VTix across its three isolated subdomains with primary human actors on the left and external secondary systems (\code{CaptchaService}, \code{PaymentGateway}, \code{EmailService}, \code{BankingSystem}) on the right.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth,height=0.58\textheight,keepaspectratio]{../diagrams/out/01-use-case.png}
+  \caption{VTix System Use Case Diagram (14 active UCs and 1 included UC across 3 subdomains).}
+  \label{fig:usecase}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{VTix Use Case Catalog (14 Active Use Cases plus UC-I01).}
+  \begin{tabularx}{\textwidth}{@{}l l L l l c@{}}
+    \toprule
+    \textbf{ID} & \textbf{Subdomain} & \textbf{Use Case} & \textbf{Primary Actor} & \textbf{Secondary} & \textbf{Priority} \\
+    \midrule
+    \code{UC01} & \code{organizer.*} & Create and publish event (zones, seats, standing GA) & Organizer & None & High \\
+    \code{UC02} & \code{organizer.*} & Review and approve event & PlatformAdmin & None & High \\
+    \code{UC03} & \code{organizer.*} & Manage promo codes and sponsor holds & Organizer & None & Medium \\
+    \code{UC04} & \code{vtix.*} & Browse, search, and filter events & Guest & None & High \\
+    \code{UC05} & \code{vtix.*} & View event details and live availability & Guest & None & High \\
+    \code{UC06} & \code{vtix.*} & Enter virtual waiting room (shuffle, dedup, token) & Customer & CaptchaService & Critical \\
+    \code{UC07} & \code{vtix.*} & Select and hold seats (full specification below) & Customer & None & Critical \\
+    \code{UC08} & \code{vtix.*} & Pay via VietQR or cancel pending order & Customer & PaymentGateway, EmailService & Critical \\
+    \code{UC09} & \code{vtix.*} & View and present Ed25519 QR ticket & Customer & None & High \\
+    \code{UC10} & \code{vtix.*} & Transfer ticket (rotates QR version + 1, 24h cutoff) & Customer & EmailService & High \\
+    \code{UC12} & \code{organizer.*} & Cancel or reschedule event and run batch refund Saga & Organizer & PaymentGateway, EmailService & High \\
+    \code{UC13} & \code{gate.*} & Scan QR or manual check in (online and offline) & GateStaff & None & Critical \\
+    \code{UC14} & \code{organizer.*} & Revenue report, attendee list, and T+7 settlement & Organizer & BankingSystem & Medium \\
+    \code{UC15} & All & Register and sign in (Email, Argon2id, RBAC) & Guest & EmailService & High \\
+    \code{UC-I01} & \code{vtix.*} & Verify purchase eligibility (included by UC07/UC08) & None & None & Critical \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Full Specification: UC07 Select and Hold Seats}
+\begin{itemize}
+  \item \textbf{Primary Actor:} \code{Customer} \quad \textbf{Includes:} \code{UC-I01}
+  \item \textbf{Preconditions:} Customer is signed in; event status is \code{OnSale}; Customer holds a valid signed admission token from \code{UC06} when the waiting room is active.
+  \item \textbf{Postconditions:} Selected seats (or standing slots) are locked atomically in the owning \code{SalesPU} and mirrored to the standby PU; a \code{SeatHold} (7 minute TTL) and an \code{Order} in state \code{Held} are created; admission token \code{jti} is consumed once.
+  \item \textbf{Main Success Scenario:}
+  \begin{enumerate}
+    \item Customer opens the event seat map (\code{SeatMapScreen}).
+    \item System fetches live zone availability from the owning Zone PUs (\code{PU-1} and \code{PU-2}).
+    \item Customer chooses a \code{Seated} zone and up to 4 free seats (or a \code{Standing} zone and quantity 1 to 4) and clicks \textbf{Hold Seats}.
+    \item \code{HoldSeatsController} invokes \code{UC-I01} (\code{EligibilityController}) to verify the signed admission token, single use \code{jti}, and 4 ticket account cap (\code{owned + held + requested <= 4}, \code{BR-05}).
+    \item \code{HoldSeatsController} routes the request to the owning Zone PU (\code{SeatGridPort}) for atomic locking.
+    \item Owning PU locks the seats, mirrors the \code{SeatHold} to the standby PU, and returns confirmation.
+    \item System stores an \code{Order} in state \code{Held} with a 7 minute countdown timer and proceeds to \code{UC08}.
+  \end{enumerate}
+  \item \textbf{Alternative Flows:}
+  \begin{itemize}
+    \item \textbf{A1 (Standing GA Zone, \code{C11}):} At step 5, if \code{Zone.kind == Standing}, the PU atomically decrements \code{capacity - soldCount - heldCount} instead of locking individual seats.
+    \item \textbf{A2 (Hold Timeout, \code{C10}):} If payment is not started within 7 minutes, the expiry sweeper moves \code{Order} from \code{Held} to \code{Expired} and releases seats back to the PU.
+  \end{itemize}
+  \item \textbf{Exception Flows:}
+  \begin{itemize}
+    \item \textbf{E1 (Seat Conflict, \code{C08}):} Another buyer locked a chosen seat milliseconds earlier. The PU rejects the hold atomically with zero partial locks and suggests nearest free seats in the same zone.
+    \item \textbf{E2 (Invalid Token or Cap Exceeded, \code{C05}, \code{C09}):} \code{UC-I01} rejects the request with an explicit code (\code{TOKEN\_ALREADY\_USED}, \code{TOKEN\_OWNER\_MISMATCH}, or \code{TICKET\_LIMIT\_EXCEEDED}).
+    \item \textbf{E3 (Primary PU Crash, \code{C12}):} The router detects primary PU failure and routes transparently to the promoted standby PU holding mirrored state.
+  \end{itemize}
+\end{itemize}
+
+\subsection{Specifications for UC08, UC13, and Remaining Active Use Cases}
+\textbf{UC08 (Pay via VietQR or Cancel Pending Order):} Customer clicks Pay and may enter a promo code (\code{BR-10}). \code{PaymentController} runs an atomic CAS from \code{Held} to \code{PaymentPending} (extending hold by up to 10 minutes and allowing at most 1 active pending order per account, \code{BR-07}) and calls \code{createQrPayment()} on \code{PaymentGatewayPort} to build a VietQR transfer image. When the SePay webhook arrives, \code{PaymentController} checks the API key, records \code{(orderId, gatewayTxnId)} idempotently (\code{C14}), commits \code{Order = Confirmed} plus persistent Ed25519 signed tickets and an \code{OutboxEvent} in one ACID transaction, and delivers tickets to ``My Tickets'' and email. Buyers may also cancel a \code{Held} or \code{PaymentPending} order immediately to release seats. Late callbacks after expiry (\code{C13}) reclaim seats if still free, or trigger an automatic refund if already sold. Dropped webhooks (\code{C15}) are recovered by a 60 second \code{Reconciler} job.
+
+\textbf{UC13 (Scan Ticket at Gate on Isolated \code{gate.*}):} After the 24 hour freeze (\code{BR-14}), \code{GateStaff} signs in with Argon2id credentials on \code{gate.*} (port \code{:3001/gate.html}) and downloads an AES-256-GCM encrypted zone snapshot plus the persistent Ed25519 public key. Online scans check both signature and live database status; offline scans verify Ed25519 signatures locally via WebCrypto and check the frozen snapshot with zero network calls. Manual check in by ticket ID handles damaged phone screens. On reconnect, \code{syncOfflineBatch()} uploads offline check ins and raises a security conflict alert (\code{C23}) if two offline gates admitted a cloned QR.
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Summary Specifications for Remaining Active Use Cases.}
+  \begin{tabularx}{\textwidth}{@{}l L L L@{}}
+    \toprule
+    \textbf{ID} & \textbf{Preconditions} & \textbf{Main Flow Summary} & \textbf{Postconditions} \\
+    \midrule
+    \code{UC01} & Organizer signed in on \code{organizer.*}. & Enters event info, schedule, seated/standing zones; system validates schema, saves \code{Event}, and loads zones into Sales PUs. & Event live on \code{vtix.*}; sold zone edits blocked (\code{BR-17}). \\
+    \code{UC02} & PlatformAdmin signed in; event in \code{PendingReview}. & Reviews pricing, capacity, and compliance, then approves (\code{Published}) or rejects with reason. & Approved event enters scheduled sale calendar. \\
+    \code{UC03} & Organizer owns event. & Creates voucher (\code{code}, discount, \code{maxUses}) or reserves sponsor holds. & Promo active for atomic consumption in \code{UC08} (\code{BR-10}). \\
+    \code{UC04} & None (Guest or Customer). & Browses \code{vtix.*}, searches or filters by category; Nginx serves 2s cached \code{GET /api/events}. & Matching events and starting prices shown. \\
+    \code{UC05} & Event \code{Published} or \code{OnSale}. & Opens event detail; system fetches live zone availability from \code{SeatGridPort}. & Live counts shown without locking seats. \\
+    \code{UC06} & Customer signed in; queue active. & Solves CAPTCHA, joins deduplicated queue (\code{BR-02}); pre queue shuffled at open (\code{BR-01}); admitted in batches with 10 min HMAC token. & Customer holds single use admission token for \code{UC07}. \\
+    \code{UC09} & Customer owns at least 1 \code{Active} ticket. & Opens ``My Tickets''; browser renders scalable SVG QR codes directly from signed payloads. & QR ready for gate entry; 0 static QR files stored. \\
+    \code{UC10} & Customer owns \code{Active} ticket before 24h freeze. & Enters recipient email; system revokes old ticket, issues new Ed25519 ticket with \code{qrVersion + 1} (\code{BR-12}), and notifies recipient. & Recipient holds new QR; old screenshot invalid. \\
+    \code{UC12} & Organizer owns non settled event. & Cancels event (batch refund Saga revoking tickets, \code{BR-16}) or reschedules (shifts settlement to \code{T\_new + 7d}, \code{BR-18}). & Affected buyers refunded or notified via Outbox. \\
+    \code{UC14} & Organizer signed in on \code{organizer.*}. & Inspects gross revenue, net payout (95\%), attendee table, and T+7 settlement eligibility. & Report displayed; payout locked until 7d post event. \\
+    \code{UC15} & Guest submits email, password, name. & Enforces 5 req/min auth rate limit, hashes password with Argon2id, issues \code{HttpOnly} session cookie, sends welcome email. & Role bound session active (\code{Customer}, \code{GateStaff}, \code{Organizer}). \\
+    \code{UC-I01} & Invoked by \code{UC07} or \code{UC08}. & Checks admission token HMAC signature, owner binding, single use \code{jti}, and 4 ticket account cap. & Eligibility approved or rejected with error code. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Key User Stories}
+\begin{itemize}
+  \item \textbf{US-01 (\code{UC06}):} As a Customer, I want a fair randomized pre queue so bots and fast refreshers cannot take all tickets at opening second.
+  \item \textbf{US-02 (\code{UC07}):} As a Customer, I want atomic seat selection with nearby suggestions on conflict so I never pay for a seat taken by someone else.
+  \item \textbf{US-03 (\code{UC08}):} As a Customer, I want to pay via VietQR and never lose money if a bank webhook arrives late.
+  \item \textbf{US-04 (\code{UC09}/\code{UC10}):} As a Customer, I want to transfer my ticket safely so my previous QR screenshot becomes invalid immediately.
+  \item \textbf{US-05 (\code{UC15}):} As a Platform Operator, I want role isolated subdomains (\code{vtix.*}, \code{gate.*}, \code{organizer.*}) with Argon2id login so public traffic cannot reach internal APIs.
+  \item \textbf{US-06 (\code{UC13}):} As a GateStaff member, I want a dedicated internal camera scanner that keeps working when stadium WiFi fails and flags duplicate scans on reconnect.
+  \item \textbf{US-07 (\code{UC12}/\code{UC14}):} As an Organizer, I want live event creation, voucher control, automated cancellation refunds, and transparent T+7 settlement reports.
+\end{itemize}
+
+\subsection{Business Rules (BR-01 to BR-18)}
+\begin{longtable}{@{}l p{0.47\textwidth} p{0.24\textwidth} p{0.13\textwidth}@{}}
+  \caption{VTix Business Rules and Enforcement Mechanisms.}\label{tab:br}\\
+  \toprule
+  \textbf{ID} & \textbf{Rule} & \textbf{Enforcement} & \textbf{UC / Edge} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{ID} & \textbf{Rule} & \textbf{Enforcement} & \textbf{UC / Edge} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \scriptsize\code{BR-01} & \scriptsize Fair pre queue randomization: users joining before open are shuffled via Fisher Yates. & \scriptsize\code{shufflePreQueue()} & \scriptsize UC06, C01 \\
+  \scriptsize\code{BR-02} & \scriptsize Single queue slot per authenticated account across all browser tabs and devices. & \scriptsize Keyed by \code{(eventId, userId)} & \scriptsize UC06, C02 \\
+  \scriptsize\code{BR-03} & \scriptsize Queue disconnect grace window: slots stay alive for 5 minutes after last heartbeat. & \scriptsize\code{lastSeenAt} prune & \scriptsize UC06, C04 \\
+  \scriptsize\code{BR-04} & \scriptsize Single use HMAC admission token bound to \code{(userId, eventId)}, valid 10 minutes. & \scriptsize\code{consumeTokenOnce()} & \scriptsize UC-I01, C05 \\
+  \scriptsize\code{BR-05} & \scriptsize Account ticket cap: \code{owned + held + requested <= 4} per event. & \scriptsize\code{SalesService} & \scriptsize UC-I01, C09 \\
+  \scriptsize\code{BR-06} & \scriptsize Base seat hold lasts 7 minutes; expired holds release seats back to PU immediately. & \scriptsize\code{expireStaleHolds()} & \scriptsize UC07, C10 \\
+  \scriptsize\code{BR-07} & \scriptsize Atomic CAS \code{Held} to \code{PaymentPending} adds at most 10 min; max 1 pending order per user. & \scriptsize\code{casOrderTransition()} & \scriptsize UC08, C13 \\
+  \scriptsize\code{BR-08} & \scriptsize Zero dropped paid orders: late payments either reclaim free seats or auto refund. & \scriptsize\code{PaymentService} & \scriptsize UC08, C13/15 \\
+  \scriptsize\code{BR-09} & \scriptsize Duplicate webhooks ignored idempotently; second distinct payment auto refunds. & \scriptsize\code{UNIQUE(order\_id, txn)} & \scriptsize UC08, C14/16 \\
+  \scriptsize\code{BR-10} & \scriptsize Promo usage counter enforced atomically in one database update. & \scriptsize\code{used\_count < max\_uses} & \scriptsize UC03/08, C17 \\
+  \scriptsize\code{BR-11} & \scriptsize Dual layer oversell guard: PU locks plus DB \code{UNIQUE} seat and \code{CHECK} standing cap. & \scriptsize PU + SQLite/PG & \scriptsize UC07/08, C11/12 \\
+  \scriptsize\code{BR-12} & \scriptsize Ticket transfer revokes old ticket and signs new Ed25519 QR with \code{qrVersion + 1}. & \scriptsize\code{replaceTicket...()} & \scriptsize UC10, C20 \\
+  \scriptsize\code{BR-13} & \scriptsize Backend resale policy caps price at face value (public resale UI deferred in v1). & \scriptsize\code{TicketService} (unit test) & \scriptsize C22 (deferred) \\
+  \scriptsize\code{BR-14} & \scriptsize Unified 24h freeze before show start locks transfers and cancels pending invites. & \scriptsize\code{freezeEventForGateOps()} & \scriptsize UC10/13, C19/23 \\
+  \scriptsize\code{BR-15} & \scriptsize Subdomain and RBAC isolation across \code{vtix.*}, \code{gate.*}, \code{organizer.*}; cross role gets 403. & \scriptsize\code{nginx.conf} + App & \scriptsize UC13/14/15, C25 \\
+  \scriptsize\code{BR-16} & \scriptsize Event cancellation revokes active/pending tickets and runs batch refund Saga. & \scriptsize\code{cancelEvent...()} & \scriptsize UC12, C27 \\
+  \scriptsize\code{BR-17} & \scriptsize Organizers cannot edit or delete zones that already have held or sold seats. & \scriptsize\code{layoutVersion} check & \scriptsize UC01, C29 \\
+  \scriptsize\code{BR-18} & \scriptsize Organizer payout escrow unlocks 7 days after actual or rescheduled event date. & \scriptsize\code{isSettlementEligible()} & \scriptsize UC12/14, C28/30 \\
+\end{longtable}
+
+\section{Non Functional Requirements and Edge Case Analysis}
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Non Functional Requirements (NFR-01 to NFR-12).}
+  \begin{tabularx}{\textwidth}{@{}l p{0.18\textwidth} L p{0.31\textwidth}@{}}
+    \toprule
+    \textbf{ID} & \textbf{Attribute} & \textbf{Production Target} & \textbf{Verification Evidence} \\
+    \midrule
+    \code{NFR-01} & Queue Concurrency & Sustain 150,000 to 250,000 queued users (500k+ via Edge/CDN). & ADR-002/007; 2,000 buyer load test; 2,174 req/s HTTP swarm. \\
+    \code{NFR-02} & Elasticity & Pre warm queue (1 to 8 pods) and Sales PUs (2 to 6 pods) 1h before open. & Deployment View (Figure~\ref{fig:deploy}), ADR-007. \\
+    \code{NFR-03} & Hold Latency & Seat hold p95 below 50 ms in PU memory; QR creation p95 below 300 ms. & Node.js p50 0.12 ms / p95 5.76 ms; C++20 p95 0.435 ms. \\
+    \code{NFR-04} & Zero Oversell & 0 duplicate active tickets per seat; 0 standing tickets above capacity. & Load tests: sold=100, oversell=0; tests C08, C11, C12. \\
+    \code{NFR-05} & Financial Integrity & 0 unresolved paid without ticket orders across late, duplicate, or lost callbacks. & Tests C13a, C13b, C14, C15, C16 (paidWithoutTicket=0). \\
+    \code{NFR-06} & PU Failover & Primary PU crash promotes standby mirror within 2 s with zero double booking. & Test C12 and live Kill/Revive PU-1 control in Organizer UI. \\
+    \code{NFR-07} & Offline Gate & Verify Ed25519 QR in under 100 ms with 0\% Internet; flag duplicates on sync. & Tests C23/C24 and \code{gate.html} Offline Mode toggle. \\
+    \code{NFR-08} & Network Isolation & \code{vtix.*} exposes 0 internal routes (404); \code{gate.*}/\code{organizer.*} enforce RBAC (403). & \code{http-isolation.test.js} (404, 401, 403 checks). \\
+    \code{NFR-09} & Crypto and Limits & Argon2id, persistent Ed25519, AES-256-GCM, HMAC, and 3 tier rate limiting. & \code{auth-service.js}, \code{rate-limiter.js}, \code{nginx.conf}. \\
+    \code{NFR-10} & Privacy & Collect only email and display name; never store bank credentials; encrypt snapshots. & ADR-006, \code{crypto-signer.js}, C25. \\
+    \code{NFR-11} & Storage (10 yr) & Active DB 25 to 35 GB/year; 10 year cold archive on S3/R2; 0 static QR files. & ADR-007 sizing and SQLite DB size readout. \\
+    \code{NFR-12} & Portability & 7 Port domain core has 0 framework dependencies and 0 cyclic package links. & Diagrams 04 and 14; runnable C++20 port (\code{app-cpp/}). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{longtable}{@{}l p{0.12\textwidth} p{0.24\textwidth} p{0.34\textwidth} p{0.14\textwidth}@{}}
+  \caption{Edge Case Catalog (C01 to C31).}\label{tab:edges}\\
+  \toprule
+  \textbf{ID} & \textbf{Category} & \textbf{Scenario} & \textbf{Handling Strategy} & \textbf{Verification} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{ID} & \textbf{Category} & \textbf{Scenario} & \textbf{Handling Strategy} & \textbf{Verification} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  \scriptsize\code{C01} & \scriptsize Waiting Room & \scriptsize Thousands join before open & \scriptsize Fisher Yates shuffle at open (BR-01) & \scriptsize Test C01 \\
+  \scriptsize\code{C02} & \scriptsize Waiting Room & \scriptsize One user opens multiple tabs & \scriptsize Deduplicated to 1 slot per account (BR-02) & \scriptsize Test C02 \\
+  \scriptsize\code{C03} & \scriptsize Waiting Room & \scriptsize Bots and credential stuffing & \scriptsize CAPTCHA, Argon2id, 3 tier rate limits & \scriptsize Test C03, 429 \\
+  \scriptsize\code{C04} & \scriptsize Waiting Room & \scriptsize User closes tab and returns & \scriptsize 5 min heartbeat grace window (BR-03) & \scriptsize Test C04 \\
+  \scriptsize\code{C05} & \scriptsize Waiting Room & \scriptsize Shared or replayed token & \scriptsize HMAC bound token, 10m TTL, single use jti & \scriptsize Test C05 \\
+  \scriptsize\code{C06} & \scriptsize Waiting Room & \scriptsize Sold out while queue waits & \scriptsize Temporary sold out notice; expired holds reopen & \scriptsize \code{sales-service} \\
+  \scriptsize\code{C07} & \scriptsize Waiting Room & \scriptsize Queue app pod crashes & \scriptsize Stateless pods plus replicated Redis state & \scriptsize Diag 15, 17 \\
+  \scriptsize\code{C08} & \scriptsize Seat Hold & \scriptsize Same seat clicked at same ms & \scriptsize Atomic PU lock; loser gets nearest free seats & \scriptsize Test C08, load \\
+  \scriptsize\code{C09} & \scriptsize Seat Hold & \scriptsize Account exceeds 4 ticket cap & \scriptsize Enforces owned + held + requested <= 4 & \scriptsize Test C09 \\
+  \scriptsize\code{C10} & \scriptsize Seat Hold & \scriptsize 7 min hold expires mid form & \scriptsize Sweeper moves Held to Expired, frees seats & \scriptsize Test C10 \\
+  \scriptsize\code{C11} & \scriptsize Seat Hold & \scriptsize Standing GA (no seat numbers) & \scriptsize Atomic PU counter plus DB CHECK constraint & \scriptsize Test C11 \\
+  \scriptsize\code{C12} & \scriptsize Seat Hold & \scriptsize Primary PU node crashes & \scriptsize Standby PU promotes with mirrored holds & \scriptsize Test C12 \\
+  \scriptsize\code{C13} & \scriptsize Payment & \scriptsize Late webhook after expiry & \scriptsize CAS +10m; if late, reclaim free seats or auto refund & \scriptsize Test C13a/b/c \\
+  \scriptsize\code{C14} & \scriptsize Payment & \scriptsize Duplicate webhook callback & \scriptsize Idempotent UNIQUE(order, txn) returns 200 OK & \scriptsize Test C14 \\
+  \scriptsize\code{C15} & \scriptsize Payment & \scriptsize Webhook dropped silently & \scriptsize 60s Reconciler polls gateway for pending orders & \scriptsize Test C15 \\
+  \scriptsize\code{C16} & \scriptsize Payment & \scriptsize Buyer pays twice for 1 order & \scriptsize First confirms; second distinct txn auto refunds & \scriptsize Test C16 \\
+  \scriptsize\code{C17} & \scriptsize Payment & \scriptsize Race on last promo code use & \scriptsize Single atomic SQL UPDATE WHERE used < max & \scriptsize Test C17 \\
+  \scriptsize\code{C18} & \scriptsize Payment & \scriptsize Email delivery fails & \scriptsize Ticket visible in My Tickets; Outbox retries & \scriptsize Test C18 \\
+  \scriptsize\code{C19} & \scriptsize Post Purchase & \scriptsize Transfer to unregistered user & \scriptsize 48h claim window; auto cancels at 24h freeze & \scriptsize Test T-24h \\
+  \scriptsize\code{C20} & \scriptsize Post Purchase & \scriptsize Old QR screenshot after transfer & \scriptsize Revokes old ticket; signs new QR (version + 1) & \scriptsize Test C20 \\
+  \scriptsize\code{C21} & \scriptsize Policy (Back) & \scriptsize Listed ticket old QR scan & \scriptsize Backend disables QR while listed (UI deferred) & \scriptsize Test C21 \\
+  \scriptsize\code{C22} & \scriptsize Policy (Back) & \scriptsize Scalper resale price inflation & \scriptsize Backend caps price <= faceValue (UI deferred) & \scriptsize Test C22 \\
+  \scriptsize\code{C23} & \scriptsize Venue Gate & \scriptsize Two offline gates scan same QR & \scriptsize CAP AP admits; 24h freeze plus sync conflict alert & \scriptsize Test C23 \\
+  \scriptsize\code{C24} & \scriptsize Venue Gate & \scriptsize Forged or tampered QR code & \scriptsize Offline Ed25519 public key signature check & \scriptsize Test C24 \\
+  \scriptsize\code{C25} & \scriptsize Venue Gate & \scriptsize Lost gate scanner device & \scriptsize Isolated \code{gate.*}, session revoke, AES snapshot & \scriptsize Isolation test \\
+  \scriptsize\code{C26} & \scriptsize Venue Gate & \scriptsize Wrong event, zone, or reentry & \scriptsize Verifier rejects mismatched eventId or zoneId & \scriptsize \code{checkin-service} \\
+  \scriptsize\code{C27} & \scriptsize Lifecycle & \scriptsize Event cancelled after sales & \scriptsize Batch refund Saga revokes tickets and refunds & \scriptsize Test C27 \\
+  \scriptsize\code{C28} & \scriptsize Lifecycle & \scriptsize Event rescheduled to new date & \scriptsize Tickets stay valid; settlement shifts to T\_new+7 & \scriptsize Test C28 \\
+  \scriptsize\code{C29} & \scriptsize Lifecycle & \scriptsize Mid sale seat map edits & \scriptsize Edits to zones with holds/sales forbidden & \scriptsize \code{models.js} \\
+  \scriptsize\code{C30} & \scriptsize Lifecycle & \scriptsize Cancel after organizer payout & \scriptsize Prevented by T\_actual + 7d escrow hold & \scriptsize Test C30 \\
+  \scriptsize\code{C31} & \scriptsize Security & \scriptsize Credential or cross role attack & \scriptsize Argon2id, HttpOnly cookies, 5r/m limit, 403 RBAC & \scriptsize Isolation test \\
+\end{longtable}
+
+% ============================================================================
+% CHAPTER 4: SYSTEM ANALYSIS AND DESIGN
+% ============================================================================
+\chapter{System Analysis and Design}
+
+\section{System Architecture (4+1 Views and ADRs)}
+
+\subsection{Architecture Style Comparison}
+Following IT3120E Lecture \code{l05} (Richards and Ford), Table~\ref{tab:styles} compares candidate styles against VTix quality attributes. Layered Monolith (2.85) collapses under 155,000 concurrent seat locks; Pure Microservices (2.85) adds heavy operational overhead for a five student team; Pure Space Based (3.55) is ideal for seat holding but risky for accounting. \textbf{VTix Hybrid (4.85)} applies Space Based zone PUs strictly to hot seat holding, Service Based ACID persistence to checkout and settlements, and Event Driven Outbox messaging to notifications and refund Sagas.
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Weighted Architecture Style Decision Matrix (Scale 1 to 5).}
+  \label{tab:styles}
+  \begin{tabularx}{\textwidth}{@{}L c c c c c c@{}}
+    \toprule
+    \textbf{Characteristic (Weight)} & \textbf{Monolith} & \textbf{Service Based} & \textbf{Microservices} & \textbf{Event Driven} & \textbf{Space Based} & \textbf{VTix Hybrid} \\
+    \midrule
+    Flash Sale Elasticity (30\%) & 1 & 3 & 4 & 4 & 5 & \textbf{5} \\
+    Data Integrity / 0 Oversell (25\%) & 4 & 4 & 2 & 2 & 3 & \textbf{5} \\
+    Fault Tolerance and Offline (20\%) & 2 & 3 & 4 & 4 & 4 & \textbf{5} \\
+    Simplicity and Team Cost (15\%) & 5 & 4 & 1 & 3 & 2 & \textbf{4} \\
+    Portability and Testability (10\%) & 4 & 4 & 2 & 3 & 2 & \textbf{5} \\
+    \midrule
+    \textbf{Weighted Score (/ 5.00)} & \textbf{2.85} & \textbf{3.50} & \textbf{2.85} & \textbf{3.25} & \textbf{3.55} & \textbf{4.85} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Architecture Decision Records (ADR-001 to ADR-007)}
+\begin{itemize}
+  \item \textbf{ADR-001 (Hybrid Style):} Combine Service Based core, Space Based Sales PUs strictly behind \code{SeatGridPort}, and Event Driven Transactional Outbox (\code{l05} pp.\ 39, 40).
+  \item \textbf{ADR-002 (Stateless Waiting Room):} Keep queue app pods stateless while storing ranks, per user deduplication, 5 minute grace timestamps, and single use \code{jti} tokens in replicated Redis Cluster (\code{QueueStorePort}).
+  \item \textbf{ADR-003 (Zone Partitioned PUs and Sync ACID Commit):} Partition inventory by zone (\code{PU-1} owns Zones A/B and mirrors C/D; \code{PU-2} owns C/D and mirrors A/B). Keep temporary 7 minute holds in PU memory, but commit confirmed orders and tickets synchronously to PostgreSQL (or SQLite WAL locally) guarded by partial \code{UNIQUE(event\_id, seat\_id)} and \code{CHECK(sold\_count <= capacity)}.
+  \item \textbf{ADR-004 (Transactional Outbox):} Write \code{OutboxEvent} rows in the same ACID transaction as \code{Order = Confirmed}; consumers record \code{(consumer, eventId)} in \code{processed\_events} for idempotent delivery.
+  \item \textbf{ADR-005 (Payment Reliability):} Use atomic CAS \code{Held} to \code{PaymentPending} (+10 min max, 1 pending order per user), swappable \code{PaymentGatewayPort} adapters (\code{VietQRSePayAdapter}, \code{VNPayAdapter}, \code{FakePaymentAdapter}), idempotent webhook storage, late callback reclaim or auto refund, and a 60 second \code{Reconciler}.
+  \item \textbf{ADR-006 (Isolated Subdomains and Offline CAP AP Gate):} Serve \code{vtix.*}, \code{gate.*}, and \code{organizer.*} on separate Nginx virtual hosts with Argon2id RBAC (\code{403} cross role). Freeze transfers 24 hours before showtime, persist the Ed25519 key to \code{/app/data/ed25519.key.json}, verify tickets offline via WebCrypto, and flag cross gate duplicates (\code{C23}) on reconnect.
+  \item \textbf{ADR-007 (Storage Sizing and Elastic Deployment):} At 5M tickets and 2,000 events per year, raw rows are roughly 10 GB/year and 25 to 35 GB/year including indexes and 30\% bloat (hot DB 50 to 70 GB; 10 year cold archive 100 to 350 GB on S3/R2; 0 GB static QR/PDF files; hot flash RAM under 2 GB). Production supports 150,000 to 250,000 queued users, 2,000 to 5,000 active buyers on PUs, and 300 to 500 paid commits/s. Baseline runs 2 Core + 2 PU + Redis + PG 4vCPU; scheduled flash pre warm (1h before to 2h after open) scales to 6 to 8 Queue pods + 4 to 6 PUs + PG 8vCPU. Edge Nginx adds 2s micro caching on \code{GET /api/events} and rate limits (\code{5r/m} auth, \code{5r/s} hold, \code{20r/s} browse, unthrottled signed webhooks).
+\end{itemize}
+
+\subsection{4+1 Architectural Views}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.33\textheight,keepaspectratio]{../diagrams/out/04-package-overview.png}
+  \caption{Logical View: Acyclic Package Diagram isolating \code{vtix.*}, \code{gate.*}, and \code{organizer.*}.}
+  \label{fig:pkg}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.33\textheight,keepaspectratio]{../diagrams/out/15-component-architecture.png}
+  \caption{Implementation View: Component Diagram with Nginx 3 subdomain routing and Port interfaces.}
+  \label{fig:comp}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth,height=0.34\textheight,keepaspectratio]{../diagrams/out/16-process-concurrency.png}
+  \caption{Process View: Zone PU mirroring, synchronous DB commit plus Outbox, Reconciler, and offline gate sync.}
+  \label{fig:proc}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.38\textheight,keepaspectratio]{../diagrams/out/17-deployment-cloud-venue.png}
+  \caption{Deployment View: Live Homecoming Docker Compose stack and OCI/GCP elastic production target.}
+  \label{fig:deploy}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Mapping Space Based Building Blocks (Lecture \code{l05} p.\ 40) to VTix.}
+  \begin{tabularx}{\textwidth}{@{}p{0.28\textwidth} L@{}}
+    \toprule
+    \textbf{Space Based Block} & \textbf{VTix Realization} \\
+    \midrule
+    Processing Unit (PU) & \code{SalesPU-1} (Zones A/B primary, C/D standby) and \code{SalesPU-2} (Zones C/D primary, A/B standby) \\
+    In Memory Data Grid & Partitioned \code{SeatInventory} plus mirrored \code{SeatHold} map (under 2 GB RAM) \\
+    Data Writer & Synchronous ACID commit (\code{Order + Tickets + Outbox}) on payment; write behind for telemetry only \\
+    Data Reader & Pre sale zone layout loader (\code{loadEvent()}) and restart \code{hydrateSoldTickets()} \\
+    Messaging Grid & Virtual Waiting Room router plus Transactional Outbox Event Bus \\
+    Deployment Manager & Scheduled pre warm scaling (1 hour before sale open to 2 hours after sale) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Design Patterns, Coupling Metrics, and Portable Class Blueprint}
+VTix applies six standard patterns: \textbf{Hexagonal Ports and Adapters} (7 pure interfaces in \code{domain/ports.js}), \textbf{Repository Pattern} (\code{SqliteOrderRepository} and \code{PostgresOrderRepository}), \textbf{Strategy/Adapter Pattern} (swappable payment and SMTPS mailers), \textbf{State Machine Pattern} (explicit transition tables and CAS), \textbf{Transactional Outbox with Idempotent Consumers}, and \textbf{ECB (Entity Control Boundary)}. Table~\ref{tab:metrics} reports Robert C.\ Martin package coupling metrics counted directly from Figure~\ref{fig:pkg}; cyclic dependencies equal \textbf{0}.
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Logical Package Coupling Metrics (verified 1 to 1 against Figure~\ref{fig:pkg}).}
+  \label{tab:metrics}
+  \begin{tabularx}{\textwidth}{@{}p{0.27\textwidth} c c c L@{}}
+    \toprule
+    \textbf{Package} & \textbf{Ca} & \textbf{Ce} & \textbf{I = Ce/(Ca+Ce)} & \textbf{Assessment} \\
+    \midrule
+    \code{domain.model} & 6 & 0 & \textbf{0.00} & Maximally stable core (used by 6 app packages); 0 outward links. \\
+    \code{domain.ports} & 13 & 0 & \textbf{0.00} & 7 pure interface contracts (used by 6 app + 7 adapters); target of DIP. \\
+    \code{application.*} (6 pkgs) & 3 & 2 & \textbf{0.40} & Depends only on \code{domain.model} and \code{domain.ports}. \\
+    \code{infrastructure.*} (7 pkgs) & 0 & 1 & \textbf{1.00} & Swappable concrete adapters isolated from each other. \\
+    \code{presentation\_public} & 1 & 5 & \textbf{0.83} & Customer edge (\code{vtix.*}); zero dependency on \code{checkin\_app}. \\
+    \code{presentation\_gate} & 1 & 2 & \textbf{0.67} & Gate scanner (\code{gate.*}); depends only on \code{auth\_app} and \code{checkin\_app}. \\
+    \code{presentation\_organizer} & 1 & 3 & \textbf{0.75} & Organizer center (\code{organizer.*}); blocked 403 from gate scan APIs. \\
+    \code{edge\_nginx} & 0 & 3 & \textbf{1.00} & Top level reverse proxy routing all 3 subdomains. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth,height=0.55\textheight,keepaspectratio]{../diagrams/out/14-design-class-ports.png}
+  \caption{Portable Design Class Diagram showing all 7 Domain Ports and swappable adapters.}
+  \label{fig:ports}
+\end{figure}
+
+\section{Use Case Analysis and Behavioral Design}
+
+\subsection{Deep Dive: UC07 Select and Hold Seats}
+Figures~\ref{fig:uc07act} to~\ref{fig:uc07comm} provide the complete analysis artifacts for \code{UC07}: Activity, ECB/VOPC Analysis Class, Sequence, and Communication diagrams.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth,height=0.40\textheight,keepaspectratio]{../diagrams/out/05-uc07-activity.png}
+  \caption{UC07 Activity Diagram (seated lock, standing GA counter, and conflict suggestions).}
+  \label{fig:uc07act}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth,height=0.40\textheight,keepaspectratio]{../diagrams/out/06-uc07-ecb-vopc.png}
+  \caption{UC07 Analysis Class (ECB / VOPC) Diagram enforcing Boundary, Control, and Entity separation.}
+  \label{fig:uc07ecb}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.42\textheight,keepaspectratio]{../diagrams/out/07-uc07-sequence.png}
+  \caption{UC07 Sequence Diagram with numbered messages and alt fragments.}
+  \label{fig:uc07seq}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth,height=0.38\textheight,keepaspectratio]{../diagrams/out/08-uc07-communication.png}
+  \caption{UC07 Communication Diagram mirroring the sequence numbering.}
+  \label{fig:uc07comm}
+\end{figure}
+
+\subsection{Payment Recovery (UC08) and Offline Gate Check In (UC13)}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.42\textheight,keepaspectratio]{../diagrams/out/09-uc08-payment-sequence.png}
+  \caption{UC08 Sequence Diagram: VietQR checkout, CAS extension, late callback recovery (C13), and Reconciler (C15).}
+  \label{fig:uc08seq}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.42\textheight,keepaspectratio]{../diagrams/out/10-uc13-offline-checkin-sequence.png}
+  \caption{UC13 Sequence Diagram: Isolated \code{gate.*} offline Ed25519 verification and C23 conflict sync.}
+  \label{fig:uc13seq}
+\end{figure}
+
+\subsection{Entity Lifecycle State Machines}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth,height=0.27\textheight,keepaspectratio]{../diagrams/out/11-state-order.png}
+  \caption{Order State Machine Diagram.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth,height=0.27\textheight,keepaspectratio]{../diagrams/out/12-state-ticket.png}
+  \caption{Ticket State Machine Diagram (transfer QR rotation and 24 hour freeze).}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth,height=0.27\textheight,keepaspectratio]{../diagrams/out/13-state-event.png}
+  \caption{Event State Machine Diagram (reschedule and T+7 settlement).}
+\end{figure}
+
+% ============================================================================
+% CHAPTER 5: IMPLEMENTATION AND DEPLOYMENT
+% ============================================================================
+\chapter{Implementation and Deployment}
+
+\section{Source Code Organization and C++20 Portability Proof}
+The primary VTix application (\code{app/}) is built with Node.js v22 built in modules (\code{node:http}, \code{node:crypto}, \code{node:sqlite}, \code{node:tls}, \code{node:test}) plus \code{argon2} for Argon2id password hashing. Every layer maps directly to the Component and Ports diagrams (Table~\ref{tab:code}).
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Primary Node.js Source Code Mapping (\code{app/src/}).}
+  \label{tab:code}
+  \begin{tabularx}{\textwidth}{@{}p{0.14\textwidth} p{0.34\textwidth} L@{}}
+    \toprule
+    \textbf{Layer} & \textbf{Files} & \textbf{Responsibility} \\
+    \midrule
+    Domain Core & \code{domain/models.js}, \code{domain/ports.js} & Pure enums, state transition tables, 7 runtime validated Port contracts (0 I/O imports). \\
+    Application & \code{application/auth-service.js}, \code{waiting-room.js}, \code{sales-service.js}, \code{payment-service.js}, \code{ticket-service.js}, \code{checkin-service.js} & Pure UC06 to UC15 business logic depending only on Ports. \\
+    Infrastructure & \code{infrastructure/seat-grid-pu.js}, \code{repo-sqlite.js}, \code{queue-memory.js}, \code{crypto-signer.js}, \code{payment-adapters.js}, \code{mailer-smtp.js}, \code{rate-limiter.js}, \code{event-bus.js} & Zone PUs with failover, SQLite WAL ACID repo, persistent Ed25519/AES-256-GCM, 3 payment adapters, SMTPS TLS 465 mailer, Token Bucket rate limiter, Outbox bus. \\
+    Edge and UI & \code{nginx/nginx.conf}, \code{server-public.js}, \code{server-internal.js}, \code{public-web/}, \code{internal-web/gate.html}, \code{organizer.html} & Nginx 3 subdomain RBAC routing, 2s micro caching, bilingual (EN / VI) customer portal (:3000, 0 internal routes), isolated Gate and Organizer portals (:3001). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Runnable C++20 Reference Port (\code{app-cpp/}):} To verify \code{NFR-12} in compiled code, we also ported the domain models (\code{models.hpp}), all 7 pure virtual Port interfaces (\code{ports.hpp}), all 5 core application services (\code{services.cpp}, containing zero infrastructure or OpenSSL includes), Zone Partitioned PUs (\code{std::mutex}), and real OpenSSL EVP Ed25519 and HMAC-SHA256 cryptography (\code{crypto\_signer.cpp}) to C++20 with both \code{Makefile} and \code{CMakeLists.txt}. It compiles with \code{-std=c++20 -O2 -Wall -Wextra -Werror} (0 warnings) and passes AddressSanitizer and UndefinedBehaviorSanitizer with 0 memory leaks and 0 undefined behavior, while Node.js (\code{app/}) remains the primary full stack web application.
+
+\section{Deployment Environments}
+\begin{itemize}
+  \item \textbf{Live Docker Compose Deployment:} Uses \code{app/Dockerfile}, \code{app/docker-compose.yml}, and \code{app/nginx/nginx.conf} to run \code{node:22-alpine} and \code{nginx:1.27-alpine} on \code{homecoming} (\code{100.98.236.6}). It serves three isolated \code{nip.io} subdomains (\code{vtix.*}, \code{gate.*}, \code{organizer.*}), persistent SQLite WAL plus persisted \code{ed25519.key.json}, startup \code{hydrateSoldTickets()} across all saved events, Gmail SMTPS (\code{:465}), and live SePay VietQR webhooks over Tailscale Funnel HTTPS. The exact same Compose stack targets Oracle Cloud Ampere A1 (\code{arm64}) or GCP Singapore (\code{amd64}).
+  \item \textbf{Local Offline Backup:} Runs directly on a laptop via \code{node app/src/main.js} with SQLite WAL for classroom defense if venue WiFi drops. (This single node SQLite WAL setup is explicitly distinguished from the multi node PostgreSQL and Redis Cluster cloud target.)
+\end{itemize}
+
+% ============================================================================
+% CHAPTER 6: TESTING AND EVALUATION
+% ============================================================================
+\chapter{Testing and Evaluation}
+
+\section{Automated Test Suite Verification}
+Running \code{node {-}{-}test app/test/*.test.js} executes \textbf{26 automated unit and HTTP integration tests} in about \textbf{0.9 to 1.0 s} with \textbf{0 failures} (most runtime comes from intentional 40 ms Argon2id hashing during auth tests):
+\begin{itemize}
+  \item \textbf{Waiting Room (\code{C01} to \code{C05}):} Fisher Yates shuffle, multi tab user deduplication, CAPTCHA enforcement, 5 minute grace expiry, and single use user bound HMAC admission token replay checks.
+  \item \textbf{Seat Hold and PU Failover (\code{C08} to \code{C12}):} Seat conflict with nearest suggestions, 4 ticket combined cap, 7 minute hold expiry, Standing GA counter plus DB \code{CHECK}, and live \code{PU-1} crash promoting \code{PU-2} standby with 0 oversells.
+  \item \textbf{Payment Integrity (\code{C13} to \code{C18}):} CAS \code{Held} to \code{PaymentPending} (+10m, max 1 pending/user), buyer cancellation, late callback reclaim (\code{C13a}) and auto refund (\code{C13b}), duplicate webhook idempotency (\code{C14}), dropped webhook Reconciler (\code{C15}), double payment auto refund (\code{C16}), atomic promo counter (\code{C17}), Outbox idempotent dispatch (\code{C18}), plus VietQR/SePay and VNPay HMAC-SHA512 verification.
+  \item \textbf{Post Purchase, Offline Gate, RBAC, and Rate Limits (\code{C19} to \code{C31}):} Transfer \code{qrVersion+1} revoking old QR (\code{C20}), 24h freeze, offline Ed25519 tamper rejection (\code{C24}), dual gate duplicate conflict alert (\code{C23}), cancel batch refund Saga (\code{C27}), rescheduled T+7 settlement (\code{C28}/\code{C30}), Argon2id auth plus \code{429} rate limit while keeping signed webhooks unthrottled, IDOR \code{403} check on tickets, and subdomain RBAC isolation (\code{404} on \code{:3000/internal/*}, \code{401} unauthenticated, \code{403} cross role).
+\end{itemize}
+In parallel, \code{make -C app-cpp test asan} passes all \textbf{8/8 C++20 core test suites} (covering \code{C01} to \code{C30}, real OpenSSL Ed25519, and VietQR/SePay parsing) with 0 memory leaks and 0 undefined behavior.
+
+\section{Flash Sale Load Test and HTTP Swarm Results}
+Three stress scripts validate concurrency under in process Node.js load, live HTTP socket load, and 32 thread native C++20 load (Table~\ref{tab:bench}). In addition, a live real money \textbf{2,000 VND} VietQR transfer over Tailscale Funnel HTTPS triggered the SePay webhook, issued ticket \code{TKT-67AD51EA33}, and delivered the confirmation email via Gmail SMTPS.
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Concurrency Benchmark and Load Test Results.}
+  \label{tab:bench}
+  \begin{tabularx}{\textwidth}{@{}L r r c@{}}
+    \toprule
+    \textbf{Metric} & \textbf{Observed Result} & \textbf{NFR Target} & \textbf{Status} \\
+    \midrule
+    Node.js In Process Buyers / Target Seats (\code{load\_test.js}) & 2,000 / 100 & 2,000 / 100 & PASS \\
+    Confirmed Tickets Sold / Seat Oversells & \textbf{100 / 0} & 100 / 0 (NFR-04) & PASS \\
+    Paid Without Ticket (\code{paidWithoutTicket}) & \textbf{0} & 0 (NFR-05) & PASS \\
+    Hold Conflicts Gracefully Handled & 1,900 & Graceful & PASS \\
+    Node.js Hold Latency p50 / p95 (1.38 s total) & \textbf{0.117 ms / 5.755 ms} & $<$ 50 ms (NFR-03) & PASS \\
+    C++20 32 Thread Benchmark (\code{app-cpp/}, 2,000 / 100 seats) & \textbf{12.47 ms, p95 0.435 ms (0 oversell)} & $<$ 50 ms (NFR-03/12) & PASS \\
+    Live HTTP Swarm Peak Throughput (\code{simulate\_users.js}) & \textbf{2,174 req/s (0 oversell)} & $>$ 500 req/s (NFR-01) & PASS \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Traceability Matrix}
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Traceability from Observed Failures to Architecture, UML, Code, and Tests.}
+  \begin{tabularx}{\textwidth}{@{}p{0.17\textwidth} p{0.13\textwidth} p{0.09\textwidth} p{0.09\textwidth} p{0.25\textwidth} L@{}}
+    \toprule
+    \textbf{Observed Problem} & \textbf{UC / BR / NFR} & \textbf{ADR} & \textbf{Diagrams} & \textbf{Code Modules} & \textbf{Proof} \\
+    \midrule
+    Site crashes in 1s under 155k buyers & UC06, BR-01 to 04, NFR-01/02 & ADR-001, ADR-002 & 02b, 15, 17 & \code{waiting-room.js}, \code{rate-limiter.js}, \code{nginx.conf} & Tests C01 to C05, \code{simulate\_users.js} \\
+    Overselling on hot seats and GA & UC07, UC-I01, BR-05/06/11 & ADR-001, ADR-003 & 05 to 08, 16 & \code{sales-service.js}, \code{seat-grid-pu.js}, \code{repo-sqlite.js} & Tests C08 to C12, \code{load\_test.js} (0 oversell) \\
+    Charged money but no ticket issued & UC08, BR-07 to 10, NFR-05 & ADR-004, ADR-005 & 09, 11, 14 & \code{payment-service.js}, \code{payment-adapters.js}, \code{event-bus.js} & Tests C13a to C18, live VietQR/SePay \\
+    QR screenshot reuse and auth abuse & UC09, UC10, UC15, BR-12/14/15 & ADR-006 & 12, 03 & \code{ticket-service.js}, \code{auth-service.js}, \code{crypto-signer.js} & Tests C19, C20, 429 and 403 tests \\
+    Stadium WiFi loss and staff exposure & UC13, BR-14/15, NFR-07/08 & ADR-006 & 10, 04, 15, 17 & \code{checkin-service.js}, \code{server-internal.js}, \code{gate.html} & Tests C23, C24, \code{http-isolation.test.js} \\
+    Mass cancel refunds and early payout & UC12, UC14, BR-16 to 18, NFR-11 & ADR-004, ADR-007 & 13, 11 & \code{ticket-service.js}, \code{event-bus.js} & Tests C27, C28, C30 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Critical Evaluation and Tradeoffs}
+\begin{itemize}
+  \item \textbf{Strengths:} Directly solves the documented concert ticketing failures without oversized cluster infrastructure; keeps business logic decoupled behind 7 hexagonal ports (proven in both Node.js and C++20); enforces genuine network and RBAC separation across \code{vtix.*}, \code{gate.*}, and \code{organizer.*}; verified live with real VietQR/SePay payment, Gmail SMTPS delivery, and offline Ed25519 QR verification.
+  \item \textbf{Known Tradeoffs:} Choosing CAP AP availability at offline venue gates accepts a narrow window where two disconnected gates could admit identical screenshots at the same time. We bound this risk through the 24 hour transfer freeze, zone bound gates, Ed25519 signatures, and immediate conflict alerts on reconnect. Likewise, the single node SQLite WAL deployment keeps operational cost low for a student project, whereas horizontal production scale requires swapping in PostgreSQL and Redis Cluster adapters behind \code{OrderRepositoryPort} and \code{QueueStorePort}.
+\end{itemize}
+
+% ============================================================================
+% CHAPTER 7: CONCLUSION AND FUTURE WORK
+% ============================================================================
+\chapter{Conclusion and Future Work}
+
+VTix applies system analysis and architecture tradeoffs directly to documented failures in Vietnamese concert ticketing. Across 18 synchronized UML diagrams, 7 Architecture Decision Records, a 7 port hexagonal Node.js application, a runnable C++20 reference port, 26 passing automated tests, and live VietQR/SePay bank transfer verification, the platform maintains zero overselling and zero dropped paid orders while staying practical for a five student team.
+
+Planned next steps for multi node production rollout include:
+\begin{enumerate}
+  \item Implementing native PostgreSQL (\code{pg}) and Redis Cluster (\code{ioredis}) adapters behind \code{OrderRepositoryPort} and \code{QueueStorePort} without modifying application services.
+  \item Adding live Cloudflare Turnstile widget validation before \code{UC06} queue entry.
+  \item Connecting automated Vietnamese bank payout APIs for T+7 organizer settlements (\code{UC14}).
+\end{enumerate}
+
+\section*{References}
+\addcontentsline{toc}{section}{References}
+\begin{enumerate}
+  \item M.\ Richards and N.\ Ford, \textit{Fundamentals of Software Architecture: An Engineering Approach}, O'Reilly Media, 2020 (Event Driven and Space Based styles, IT3120E Lecture \code{l05}, pp.\ 39, 40).
+  \item P.\ Kruchten, ``The 4+1 View Model of Architecture,'' \textit{IEEE Software}, vol.\ 12, no.\ 6, pp.\ 42 to 50, Nov.\ 1995.
+  \item A.\ Dennis, B.\ Wixom, and D.\ Tegarden, \textit{Systems Analysis and Design: An Object Oriented Approach with UML}, 6th ed., Wiley, 2020.
+  \item Lao Dong Newspaper, ``Trang ban ve \textit{Anh Trai Vuot Ngan Chong Gai} sap sau 1 giay,'' Nov.\ 2024; ``Khan gia gap rac roi bi loi ve concert \textit{Anh Trai Vuot Ngan Chong Gai},'' Dec.\ 2024.
+\end{enumerate}
+
+\end{document}

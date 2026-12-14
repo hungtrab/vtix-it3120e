@@ -16,6 +16,10 @@ tools/plantuml.jar
 
 # Intermediate report & LaTeX build artifacts (keep final PDFs + rendered diagram PNGs)
 report/build/VTix_Report.html
+report/build/*.aux
+report/build/*.log
+report/build/*.out
+report/build/*.toc
 report/slides/preview/
 report/slides/*.aux
 report/slides/*.log
