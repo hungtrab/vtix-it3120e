@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VTix — Mua vé sự kiện trực tuyến hàng đầu</title>
+  <script src="/vendor/qrcode.min.js"></script>
+  <style>
+    :root {
+      --tb-green: #2dc275;
+      --tb-green-hover: #25a864;
+      --bg: #1e1f24;
+      --bg-dark: #141519;
+      --card: #272930;
+      --card-2: #31343d;
+      --border: #3a3e4a;
+      --text: #f8fafc;
+      --muted: #a1a1aa;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    a { color: inherit; }
+
+    /* Top Header */
+    .tb-header { background: var(--tb-green); color: #fff; position: sticky; top: 0; z-index: 40; box-shadow: 0 2px 12px rgba(0,0,0,0.25); }
+    .tb-header-inner { max-width: 1240px; margin: 0 auto; padding: 11px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .tb-logo { font-size: 26px; font-weight: 900; letter-spacing: -1px; color: #fff; cursor: pointer; display: flex; align-items: center; gap: 6px; user-select: none; }
+    .tb-logo span { background: #fff; color: var(--tb-green); font-size: 11px; padding: 2px 6px; border-radius: 5px; letter-spacing: 0; font-weight: 800; }
+
+    .tb-search { flex: 1; min-width: 220px; max-width: 460px; display: flex; background: #fff; border-radius: 6px; overflow: hidden; height: 38px; }
+    .tb-search input { flex: 1; border: none; outline: none; padding: 0 14px; font-size: 13.5px; color: #111827; }
+    .tb-search button { background: #fff; border: none; border-left: 1px solid #e5e7eb; padding: 0 16px; font-size: 13px; font-weight: 600; color: #374151; cursor: pointer; white-space: nowrap; }
+    .tb-search button:hover { background: #f3f4f6; }
+
+    .tb-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; flex-wrap: wrap; }
+    .tb-nav-link { background: transparent; border: none; color: #fff; font-weight: 600; font-size: 13.5px; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 6px; }
+    .tb-nav-link:hover { background: rgba(255,255,255,0.16); }
+    .tb-auth-btn { background: rgba(0,0,0,0.18); border: 1px solid rgba(255,255,255,0.55); color: #fff; padding: 7px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .tb-auth-btn:hover { background: #fff; color: #052e16; }
+
+    .lang-pill { display: inline-flex; align-items: center; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 999px; padding: 2px; gap: 2px; }
+    .lang-pill button { background: transparent; border: none; color: rgba(255,255,255,0.88); font-size: 11.5px; font-weight: 800; padding: 4px 9px; border-radius: 999px; cursor: pointer; transition: background 0.15s, color 0.15s; }
+    .lang-pill button.active { background: #fff; color: #065f46; }
+
+    .user-pill { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.22); padding: 4px 12px 4px 5px; border-radius: 999px; cursor: pointer; }
+    .user-avatar { width: 28px; height: 28px; border-radius: 50%; background: #fff; color: var(--tb-green); display: grid; place-items: center; font-weight: 800; font-size: 13px; }
+
+    /* Category Bar */
+    .tb-subbar { background: #09090b; border-bottom: 1px solid #27272a; }
+    .tb-subbar-inner { max-width: 1240px; margin: 0 auto; padding: 0 20px; display: flex; gap: 22px; overflow-x: auto; }
+    .cat-btn { background: transparent; border: none; border-bottom: 2.5px solid transparent; color: #d4d4d8; padding: 12px 2px; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .cat-btn:hover, .cat-btn.active { color: var(--tb-green); border-bottom-color: var(--tb-green); }
+
+    /* Main Container */
+    main { max-width: 1240px; margin: 0 auto; padding: 24px 20px 60px; }
+    .section-title { font-size: 19px; font-weight: 800; margin: 0 0 16px; display: flex; align-items: center; justify-content: space-between; }
+
+    /* Hero Showcase */
+    .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 32px; }
+    @media (max-width: 820px) { .hero-grid { grid-template-columns: 1fr; } }
+    .hero-card { border-radius: 14px; min-height: 250px; padding: 24px; display: flex; flex-direction: column; justify-content: flex-end; position: relative; overflow: hidden; cursor: pointer; border: 1px solid rgba(255,255,255,0.12); transition: transform 0.18s ease; }
+    .hero-card:hover { transform: translateY(-2px); border-color: var(--tb-green); }
+    .hero-tag { position: absolute; top: 16px; left: 16px; background: rgba(0,0,0,0.65); color: #86efac; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(45,194,117,0.5); }
+    .hero-card h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.25; }
+    .hero-card p { margin: 0 0 14px; font-size: 13px; color: #e4e4e7; }
+    .hero-cta { align-self: flex-start; background: #fff; color: #111827; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .hero-cta:hover { background: var(--tb-green); color: #fff; }
+
+    /* Event Cards Grid */
+    .event-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 18px; }
+    .ev-card { background: var(--card); border-radius: 12px; overflow: hidden; cursor: pointer; border: 1px solid transparent; transition: transform 0.15s, border-color 0.15s; display: flex; flex-direction: column; }
+    .ev-card:hover { transform: translateY(-3px); border-color: var(--tb-green); }
+    .ev-poster { aspect-ratio: 16 / 9; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+    .ev-cat-pill { align-self: flex-start; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 4px; background: rgba(0,0,0,0.55); color: #e5e7eb; }
+    .ev-poster-title { font-weight: 800; font-size: 15px; text-shadow: 0 2px 6px rgba(0,0,0,0.7); }
+    .ev-body { padding: 14px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .ev-title { font-weight: 700; font-size: 14.5px; line-height: 1.35; margin: 0 0 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .ev-price { color: var(--tb-green); font-weight: 800; font-size: 14.5px; margin-bottom: 6px; }
+    .ev-meta { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+
+    /* Event Detail Ticket-Stub */
+    .ticket-hero { display: grid; grid-template-columns: 1fr 1.45fr; background: var(--card); border-radius: 16px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 24px; position: relative; }
+    @media (max-width: 820px) { .ticket-hero { grid-template-columns: 1fr; } }
+    .ticket-stub { padding: 26px; display: flex; flex-direction: column; justify-content: space-between; border-right: 2px dashed #3f4452; position: relative; background: #23252c; }
+    .ticket-stub h1 { margin: 0 0 14px; font-size: 21px; line-height: 1.3; }
+    .stub-line { font-size: 13.5px; color: #e4e4e7; margin-bottom: 10px; display: flex; gap: 8px; }
+    .stub-price { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 16px; }
+    .ticket-artwork { min-height: 290px; padding: 28px; display: flex; flex-direction: column; justify-content: flex-end; }
+
+    .btn { background: var(--tb-green); color: #fff; border: none; padding: 11px 18px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .btn:hover { background: var(--tb-green-hover); }
+    .btn-sec { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sec:hover { border-color: var(--tb-green); background: var(--card-2); }
+
+    /* Booking & Seat Map */
+    .layout-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+    @media (max-width: 860px) { .layout-2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+    .stage { background: linear-gradient(90deg, #18181b, #3f3f46, #18181b); text-align: center; padding: 10px; border-radius: 8px; font-size: 12px; letter-spacing: 3px; font-weight: 800; color: #e4e4e7; margin-bottom: 16px; }
+    .zones-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .zone-chip { padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-2); cursor: pointer; font-size: 12px; color: var(--text); text-align: left; }
+    .zone-chip.active { border-color: var(--tb-green); background: rgba(45,194,117,0.14); }
+    .seat { padding: 9px 4px; border-radius: 7px; font-size: 11.5px; font-weight: 700; text-align: center; border: 1px solid transparent; cursor: pointer; }
+    .seat.FREE { background: #1e293b; border-color: #475569; color: #f8fafc; }
+    .seat.FREE:hover { border-color: var(--tb-green); }
+    .seat.SELECTED { background: var(--tb-green); color: #052e16; }
+    .seat.HELD { background: #451a03; border-color: #b45309; color: #fcd34d; cursor: not-allowed; }
+    .seat.SOLD { background: #18181b; color: #52525b; cursor: not-allowed; text-decoration: line-through; }
+    .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 14px; flex-wrap: wrap; }
+    .legend span::before { content: "● "; }
+
+    .field { width: 100%; background: var(--bg-dark); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 13.5px; margin-top: 6px; outline: none; }
+    .field:focus { border-color: var(--tb-green); }
+
+    .qr-box { background: #fff; color: #111827; border-radius: 12px; padding: 16px; text-align: center; margin-top: 14px; }
+    .qr-box img { max-width: 260px; width: 100%; border-radius: 8px; }
+
+    /* My Tickets */
+    .ticket-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; display: grid; grid-template-columns: 190px 1fr; gap: 20px; align-items: center; }
+    @media (max-width: 600px) { .ticket-card { grid-template-columns: 1fr; } }
+    .qr-wrap { background: #fff; padding: 10px; border-radius: 12px; width: 190px; height: 190px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .qr-wrap svg { width: 100%; height: 100%; display: block; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-Active, .badge-Confirmed { background: #14532d; color: #86efac; }
+    .badge-Held, .badge-PaymentPending { background: #78350f; color: #fde68a; }
+    .badge-Revoked, .badge-Refunded, .badge-Expired, .badge-Listed { background: #4c0519; color: #fda4af; }
+    .badge-CheckedIn { background: #1e3a8a; color: #93c5fd; }
+
+    /* Auth Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 80; padding: 16px; }
+    .modal { width: 100%; max-width: 420px; background: #fff; color: #111827; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.5); }
+    .modal-head { background: var(--tb-green); color: #fff; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .modal-head h3 { margin: 0; font-size: 18px; }
+    .modal-close { background: transparent; border: none; color: #fff; font-size: 22px; cursor: pointer; line-height: 1; }
+    .modal-body { padding: 22px; }
+    .modal-body label { display: block; font-size: 12.5px; font-weight: 700; color: #374151; margin-top: 10px; }
+    .modal-input { width: 100%; padding: 10px 12px; border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 14px; margin-top: 5px; color: #111827; }
+    .modal-input:focus { outline: none; border-color: var(--tb-green); }
+    .demo-quick { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+    .demo-chip { background: #f3f4f6; border: 1px solid #d1d5db; color: #374151; padding: 5px 9px; border-radius: 6px; font-size: 11.5px; cursor: pointer; font-weight: 600; }
+    .demo-chip:hover { border-color: var(--tb-green); color: #065f46; }
+
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .hidden { display: none !important; }
+    .toast { position: fixed; bottom: 20px; right: 20px; max-width: 380px; background: #18181b; color: #fff; border: 1.5px solid var(--tb-green); padding: 12px 16px; border-radius: 10px; font-size: 13px; box-shadow: 0 12px 32px rgba(0,0,0,0.45); display: none; z-index: 90; }
+    .back-link { background: transparent; border: none; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; margin-bottom: 14px; display: inline-flex; align-items: center; gap: 6px; }
+    .back-link:hover { color: var(--tb-green); }
+  </style>
+</head>
+<body>
+  <!-- TOP HEADER -->
+  <header class="tb-header">
+    <div class="tb-header-inner">
+      <div class="tb-logo" onclick="goHome()">vtix <span>LIVE</span></div>
+
+      <form class="tb-search" onsubmit="event.preventDefault(); searchEvents()">
+        <input id="searchInput" data-i18n-placeholder="searchPlaceholder" />
+        <button type="submit" data-i18n="searchBtn"></button>
+      </form>
+
+      <div class="tb-actions">
+        <div class="lang-pill" role="group" aria-label="Language">
+          <button type="button" data-lang-btn="en" onclick="setLang('en')">EN</button>
+          <button type="button" data-lang-btn="vi" onclick="setLang('vi')">VI</button>
+        </div>
+        <button class="tb-nav-link" onclick="openMyTickets()">🎫 <span data-i18n="myTickets"></span></button>
+        <div id="authArea"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CATEGORY BAR -->
+  <nav class="tb-subbar">
+    <div class="tb-subbar-inner">
+      <button class="cat-btn active" data-cat="Tất cả" onclick="filterCategory('Tất cả', this)" data-i18n="catAll"></button>
+      <button class="cat-btn" data-cat="Nhạc sống" onclick="filterCategory('Nhạc sống', this)" data-i18n="catMusic"></button>
+      <button class="cat-btn" data-cat="Sân khấu & Nghệ thuật" onclick="filterCategory('Sân khấu & Nghệ thuật', this)" data-i18n="catTheater"></button>
+      <button class="cat-btn" data-cat="Hội thảo & Workshop" onclick="filterCategory('Hội thảo & Workshop', this)" data-i18n="catTech"></button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- VIEW 1: HOME -->
+    <section id="view-home">
+      <div id="heroGrid" class="hero-grid"></div>
+      <div class="section-title">
+        <span id="gridHeading"></span>
+        <span style="font-size:12.5px; color:var(--muted); font-weight:500" id="gridCount"></span>
+      </div>
+      <div id="eventsGrid" class="event-grid"></div>
+    </section>
+
+    <!-- VIEW 2: EVENT DETAIL -->
+    <section id="view-detail" class="hidden">
+      <button class="back-link" onclick="goHome()" data-i18n="backToEvents"></button>
+      <div id="detailHero" class="ticket-hero"></div>
+      <div class="layout-2">
+        <div class="panel">
+          <h3 style="margin-top:0" data-i18n="aboutEvent"></h3>
+          <p id="detailDesc" style="color:#d4d4d8; font-size:14px; line-height:1.6"></p>
+        </div>
+        <div class="panel">
+          <h3 style="margin-top:0" data-i18n="ticketTiers"></h3>
+          <div id="detailTiers" style="display:grid; gap:10px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SEAT MAP & CHECKOUT -->
+    <section id="view-booking" class="hidden">
+      <button class="back-link" onclick="openEventDetail(state.eventId)" data-i18n="backToDetail"></button>
+      <div class="row" style="justify-content:space-between; margin-bottom:14px">
+        <div>
+          <h2 id="bookingTitle" style="margin:0; font-size:20px"></h2>
+          <div id="bookingSub" style="font-size:13px; color:var(--muted); margin-top:4px"></div>
+        </div>
+        <div class="row">
+          <span id="queueBadge" class="badge badge-Active"></span>
+          <button class="btn btn-sec" style="padding:8px 12px; font-size:12.5px" onclick="refreshAvailability()" data-i18n="refreshSeats"></button>
+        </div>
+      </div>
+
+      <div class="layout-2">
+        <div class="panel">
+          <div class="stage" data-i18n="stageLabel"></div>
+          <div id="zonesBar" class="zones-bar"></div>
+          <div id="zoneMeta" style="font-size:12.5px; color:var(--muted); margin-bottom:12px"></div>
+          <div id="seatArea"></div>
+          <div class="legend">
+            <span style="color:#cbd5e1" data-i18n="legendFree"></span>
+            <span style="color:#2dc275" data-i18n="legendSelected"></span>
+            <span style="color:#f59e0b" data-i18n="legendHeld"></span>
+            <span style="color:#6b7280" data-i18n="legendSold"></span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-top:0" data-i18n="bookingInfo"></h3>
+          <div id="selectionSummary" style="font-size:13.5px; color:var(--muted); margin-bottom:12px"></div>
+          <button class="btn" style="width:100%" onclick="holdSelectedSeats()" data-i18n="holdSeatsBtn"></button>
+
+          <div id="checkoutPanel" class="hidden" style="margin-top:18px; border-top:1px solid var(--border); padding-top:16px">
+            <div class="row" style="justify-content:space-between">
+              <strong id="ordCode"></strong>
+              <span id="ordCountdown" class="badge badge-PaymentPending"></span>
+            </div>
+            <div id="ordAmount" style="font-size:22px; font-weight:800; color:var(--tb-green); margin:6px 0 10px"></div>
+
+            <label style="font-size:12px; color:var(--muted)" data-i18n="promoLabel"></label>
+            <input id="promoInput" class="field" data-i18n-placeholder="promoPlaceholder" />
+
+            <div style="font-size:12.5px; color:var(--muted); margin-top:12px; padding:10px 12px; background:var(--card-2); border-radius:8px; border:1px solid var(--border)">
+              <span data-i18n="paymentMethodLabel"></span> <strong style="color:var(--text)" data-i18n="paymentMethodValue"></strong>
+            </div>
+
+            <div class="row" style="margin-top:12px">
+              <button class="btn" style="flex:2" onclick="startQrPayment()" data-i18n="generateQrBtn"></button>
+              <button class="btn btn-sec" style="flex:1; font-size:12.5px" onclick="cancelActiveOrder()" data-i18n="cancelHoldBtn"></button>
+            </div>
+            <div id="qrPayArea" class="hidden"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: MY TICKETS -->
+    <section id="view-tickets" class="hidden">
+      <div class="row" style="justify-content:space-between; margin-bottom:18px">
+        <div>
+          <h2 style="margin:0" data-i18n="myTickets"></h2>
+          <div id="ticketOwnerInfo" style="font-size:13px; color:var(--muted); margin-top:3px"></div>
+        </div>
+        <button class="btn btn-sec" onclick="loadMyTickets()" data-i18n="refreshTickets"></button>
+      </div>
+      <div id="pendingOrdersBox" style="display:grid; gap:10px; margin-bottom:16px"></div>
+      <div id="ticketsList" style="display:grid; gap:14px"></div>
+    </section>
+  </main>
+
+  <!-- LOGIN / REGISTER MODAL -->
+  <div id="authModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeAuthModal()">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="authModalTitle"></h3>
+        <div class="row" style="gap:8px">
+          <div class="lang-pill" role="group" aria-label="Language">
+            <button type="button" data-lang-btn="en" onclick="setLang('en')">EN</button>
+            <button type="button" data-lang-btn="vi" onclick="setLang('vi')">VI</button>
+          </div>
+          <button class="modal-close" onclick="closeAuthModal()">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="row" style="margin-bottom:14px; gap:0; border:1px solid #d1d5db; border-radius:8px; overflow:hidden">
+          <button id="tabLoginBtn" style="flex:1; padding:9px; border:none; font-weight:700; cursor:pointer" onclick="switchAuthMode('login')" data-i18n="loginTab"></button>
+          <button id="tabRegBtn" style="flex:1; padding:9px; border:none; font-weight:700; cursor:pointer" onclick="switchAuthMode('register')" data-i18n="registerTab"></button>
+        </div>
+
+        <form onsubmit="event.preventDefault(); submitAuth()">
+          <div id="regOnlyFields" class="hidden">
+            <label data-i18n="fullNameLabel"></label>
+            <input id="authName" class="modal-input" data-i18n-placeholder="fullNamePlaceholder" />
+          </div>
+
+          <label data-i18n="emailLabel"></label>
+          <input id="authEmail" type="email" class="modal-input" data-i18n-placeholder="emailPlaceholder" required />
+
+          <label data-i18n="passwordLabel"></label>
+          <input id="authPassword" type="password" class="modal-input" data-i18n-placeholder="passwordPlaceholder" required />
+
+          <div id="demoQuickBox" class="demo-quick">
+            <span style="font-size:11.5px; color:#6b7280; width:100%" data-i18n="quickDemoLabel"></span>
+            <button type="button" class="demo-chip" onclick="fillDemoAccount('alice@gmail.com')">alice@gmail.com</button>
+            <button type="button" class="demo-chip" onclick="fillDemoAccount('bob@gmail.com')">bob@gmail.com</button>
+            <button type="button" class="demo-chip" onclick="fillDemoAccount('charlie@gmail.com')">charlie@gmail.com</button>
+            <button type="button" class="demo-chip" onclick="fillDemoAccount('demo@gmail.com')">demo@gmail.com</button>
+          </div>
+
+          <button id="authSubmitBtn" type="submit" class="btn" style="width:100%; margin-top:16px"></button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const I18N = {
+      vi: {
+        pageTitle: 'VTix — Mua vé sự kiện trực tuyến hàng đầu',
+        searchPlaceholder: 'Bạn tìm gì hôm nay? (Concert, Mỹ Đình, Acoustic...)',
+        searchBtn: 'Tìm kiếm',
+        myTickets: 'Vé của tôi',
+        loginRegister: 'Đăng nhập | Đăng ký',
+        logout: 'Đăng xuất',
+        viewMyTicketsTitle: 'Xem vé của tôi',
+        catAll: 'Tất cả',
+        catMusic: 'Nhạc sống',
+        catTheater: 'Sân khấu & Nghệ thuật',
+        catTech: 'Hội thảo & Workshop',
+        featuredEvents: 'Sự kiện nổi bật',
+        searchResults: (q) => `Kết quả tìm kiếm cho "${q}"`,
+        eventCount: (n) => `${n} sự kiện`,
+        ticketsLeft: (n) => `Còn ${n} vé`,
+        ticketsLeftOf: (a, c) => `Còn ${a}/${c} vé`,
+        viewDetailsFrom: (p) => `Xem chi tiết · Từ ${p}`,
+        fromPrice: (p) => `Từ ${p}`,
+        noEventsFound: 'Không tìm thấy sự kiện phù hợp.',
+        backToEvents: '← Quay lại danh sách sự kiện',
+        backToDetail: '← Quay lại chi tiết sự kiện',
+        aboutEvent: 'Giới thiệu sự kiện',
+        ticketTiers: 'Thông tin các hạng vé',
+        maxPerAccount: (n) => `Giới hạn tối đa ${n} vé / tài khoản`,
+        startingFrom: 'Giá từ',
+        buyTicketsNow: 'Mua vé ngay',
+        officialETicket: 'Vé điện tử chính thức',
+        seatedKind: 'Ghế ngồi chọn vị trí',
+        standingKind: 'Khu đứng tự do',
+        virtualQueue: 'Phòng chờ ảo',
+        queueAdmitted: (r) => `Đã vào chọn vé · Hạng #${r}`,
+        refreshSeats: 'Làm mới ghế',
+        stageLabel: 'SÂN KHẤU',
+        legendFree: 'Còn trống',
+        legendSelected: 'Đang chọn',
+        legendHeld: 'Đang giữ (7p)',
+        legendSold: 'Đã bán',
+        bookingInfo: 'Thông tin đặt vé',
+        customerLabel: (name, email, venue) => `Khách: ${name} (${email}) · ${venue}`,
+        zoneMetaSeated: (name, price) => `Khu ${name} · Chọn ghế trên sơ đồ · Giá ${price}`,
+        zoneMetaStanding: (name, price) => `Khu ${name} · Khu đứng tự do · Giá ${price}`,
+        standingBanner: (avail) => `Khu đứng tự do (General Admission) — Còn <strong>${avail}</strong> vé`,
+        selectSeatPrompt: 'Bấm vào ghế màu xám để chọn (tối đa 4 vé).',
+        selectedSeatsSummary: (list, total) => `Ghế đã chọn: <strong>${list}</strong><br/>Tạm tính: <strong style="color:var(--tb-green); font-size:17px">${total}</strong>`,
+        standingSummary: (qty, name, total) => `Số lượng: <strong>${qty} × ${name}</strong><br/>Tạm tính: <strong style="color:var(--tb-green); font-size:17px">${total}</strong>`,
+        holdSeatsBtn: 'Tiếp tục — Giữ chỗ 7 phút',
+        max4Toast: 'Mỗi tài khoản chỉ được chọn tối đa 4 vé cho sự kiện này.',
+        holdSuccessToast: 'Đã giữ chỗ thành công! Vui lòng hoàn tất thanh toán trong thời gian quy định.',
+        suggestedSeats: (s) => ` · Gợi ý ghế trống: ${s}`,
+        orderHeader: (id, st) => `Đơn ${id} · ${st}`,
+        holdCountdown: (m, s) => `Giữ chỗ ${m}:${s}`,
+        promoLabel: 'Mã giảm giá',
+        promoPlaceholder: 'Nhập mã khuyến mãi (nếu có)',
+        paymentMethodLabel: 'Phương thức:',
+        paymentMethodValue: 'Chuyển khoản QR Ngân hàng (VietQR)',
+        generateQrBtn: 'Tạo mã QR thanh toán',
+        cancelHoldBtn: 'Hủy giữ chỗ',
+        cancelSuccessToast: 'Đã hủy đơn giữ chỗ và trả ghế về sơ đồ.',
+        qrBoxTitle: 'QUÉT MÃ QR CHUYỂN KHOẢN NGÂN HÀNG',
+        bankLabel: 'Ngân hàng:',
+        accountNoLabel: 'STK:',
+        amountLabel: 'Số tiền:',
+        transferMemoLabel: 'Nội dung CK:',
+        vietqrInstructions: 'Mở ứng dụng ngân hàng bất kỳ, quét mã VietQR và chuyển đúng số tiền cùng nội dung. Vé điện tử sẽ được gửi tự động trong vài giây.',
+        paidSuccessToast: 'Thanh toán thành công! Vé điện tử đã được gửi tới tài khoản của bạn.',
+        autoRefundToast: 'Rất tiếc chỗ đã hết trước khi giao dịch hoàn tất — hệ thống đã tự động khởi tạo hoàn tiền.',
+        refreshTickets: 'Tải lại danh sách vé',
+        accountInfo: (name, email) => `Tài khoản: ${name} · Email: ${email}`,
+        eventPrefix: (id) => `Sự kiện ${id}`,
+        continuePayment: 'Tiếp tục thanh toán',
+        cancelOrder: 'Hủy đơn',
+        noTicketsYet: 'Bạn chưa có vé nào. Hãy chọn một sự kiện trên trang chủ để đặt vé!',
+        seatLabel: 'Vị trí:',
+        ticketIdLabel: 'Mã vé:',
+        ticketPriceLabel: 'Giá vé:',
+        copyQrBtn: 'Sao chép mã QR',
+        copiedQrToast: 'Đã sao chép mã QR vé điện tử.',
+        transferBtn: 'Chuyển nhượng vé',
+        transferPrompt: 'Nhập email người nhận vé (vd bob@gmail.com):',
+        transferConfirm: (id, email) => `Đã gửi lời mời chuyển nhượng vé (${id}) tới ${email}.\nXác nhận hoàn tất chuyển quyền sở hữu vé ngay? (Mã QR cũ sẽ tự động hết hiệu lực)`,
+        transferSuccessToast: 'Chuyển nhượng vé thành công! Mã QR mới đã được cấp cho người nhận.',
+        loginTitle: 'Đăng nhập VTix',
+        registerTitle: 'Đăng ký tài khoản VTix',
+        loginTab: 'Đăng nhập',
+        registerTab: 'Đăng ký mới',
+        loginSubmit: 'Đăng nhập',
+        registerSubmit: 'Tạo tài khoản & Đăng nhập',
+        fullNameLabel: 'Họ và tên',
+        fullNamePlaceholder: 'Nguyễn Văn A',
+        emailLabel: 'Email *',
+        emailPlaceholder: 'tenban@gmail.com',
+        passwordLabel: 'Mật khẩu *',
+        passwordPlaceholder: 'Nhập mật khẩu',
+        quickDemoLabel: 'Điền nhanh tài khoản:',
+        welcomeToast: (name, email) => `Xin chào ${name} (${email})!`,
+        loggedOutToast: 'Đã đăng xuất.',
+        loginRequiredToast: 'Vui lòng đăng nhập bằng Email để tiếp tục.',
+        requestError: 'Đã có lỗi xảy ra. Vui lòng thử lại.',
+        statuses: {
+          Held: 'Đang giữ chỗ',
+          PaymentPending: 'Chờ thanh toán',
+          Confirmed: 'Đã thanh toán',
+          Expired: 'Đã hủy / Hết hạn',
+          RefundPending: 'Đang hoàn tiền',
+          Refunded: 'Đã hoàn tiền',
+          Active: 'Còn hiệu lực',
+          CheckedIn: 'Đã check-in',
+          Listed: 'Đang bán lại',
+          TransferPending: 'Chờ nhận chuyển vé',
+          Revoked: 'Đã chuyển nhượng',
+          OnSale: 'Đang mở bán',
+          Frozen: 'Sắp diễn ra',
+          Cancelled: 'Đã hủy',
+        },
+        errors: {
+          INVALID_EMAIL: 'Địa chỉ email không hợp lệ.',
+          WEAK_PASSWORD: 'Mật khẩu tối thiểu 6 ký tự.',
+          EMAIL_EXISTS: 'Email này đã được đăng ký. Vui lòng đăng nhập.',
+          INVALID_CREDENTIALS: 'Email hoặc mật khẩu không đúng.',
+          INVALID_SELECTION: 'Vui lòng chọn ít nhất 1 ghế hoặc vé đứng.',
+          SEAT_CONFLICT: 'Ghế bạn chọn vừa có người khác giữ. Vui lòng chọn ghế khác.',
+          TICKET_LIMIT_EXCEEDED: 'Vượt quá giới hạn số vé tối đa cho tài khoản này.',
+          CONCURRENT_PAYMENT_PENDING: 'Bạn đang có một đơn hàng khác chờ thanh toán. Vui lòng hoàn tất hoặc hủy đơn đó trước.',
+          PROMO_INVALID: 'Mã giảm giá không hợp lệ hoặc đã hết lượt sử dụng.',
+          ORDER_NOT_FOUND: 'Không tìm thấy đơn hàng.',
+          FORBIDDEN: 'Bạn không có quyền thao tác trên tài nguyên này.',
+          INVALID_ORDER_STATE: 'Không thể hủy đơn hàng ở trạng thái hiện tại.',
+          EVENT_NOT_ON_SALE: 'Sự kiện này hiện không trong thời gian mở bán.',
+          HOLD_EXPIRED: 'Thời gian giữ chỗ đã hết. Vui lòng chọn lại ghế.',
+          PAYMENT_EXPIRED: 'Thời gian thanh toán đã hết. Vui lòng đặt lại.',
+          TRANSFER_FROZEN: 'Chức năng chuyển nhượng đã tạm khóa trước giờ sự kiện diễn ra.',
+          RATE_LIMITED: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau giây lát.',
+        },
+      },
+      en: {
+        pageTitle: 'VTix — Online Event Ticketing',
+        searchPlaceholder: 'Search events, venues, or artists (Concert, Acoustic...)',
+        searchBtn: 'Search',
+        myTickets: 'My Tickets',
+        loginRegister: 'Sign In | Register',
+        logout: 'Sign Out',
+        viewMyTicketsTitle: 'View my tickets',
+        catAll: 'All',
+        catMusic: 'Live Music',
+        catTheater: 'Theater & Arts',
+        catTech: 'Conferences & Workshops',
+        featuredEvents: 'Featured Events',
+        searchResults: (q) => `Search results for "${q}"`,
+        eventCount: (n) => `${n} ${n === 1 ? 'event' : 'events'}`,
+        ticketsLeft: (n) => `${n} left`,
+        ticketsLeftOf: (a, c) => `${a}/${c} available`,
+        viewDetailsFrom: (p) => `View Details · From ${p}`,
+        fromPrice: (p) => `From ${p}`,
+        noEventsFound: 'No matching events found.',
+        backToEvents: '← Back to all events',
+        backToDetail: '← Back to event details',
+        aboutEvent: 'About This Event',
+        ticketTiers: 'Ticket Tiers',
+        maxPerAccount: (n) => `Limit ${n} tickets per account`,
+        startingFrom: 'Starting from',
+        buyTicketsNow: 'Buy Tickets Now',
+        officialETicket: 'Official E-Ticket',
+        seatedKind: 'Assigned seating',
+        standingKind: 'General admission (standing)',
+        virtualQueue: 'Virtual Queue',
+        queueAdmitted: (r) => `Admitted · Queue #${r}`,
+        refreshSeats: 'Refresh Seats',
+        stageLabel: 'STAGE',
+        legendFree: 'Available',
+        legendSelected: 'Selected',
+        legendHeld: 'Held (7m)',
+        legendSold: 'Sold',
+        bookingInfo: 'Order Summary',
+        customerLabel: (name, email, venue) => `Guest: ${name} (${email}) · ${venue}`,
+        zoneMetaSeated: (name, price) => `${name} · Select seats on the map · ${price}`,
+        zoneMetaStanding: (name, price) => `${name} · General Admission · ${price}`,
+        standingBanner: (avail) => `General Admission (Standing) — <strong>${avail}</strong> tickets left`,
+        selectSeatPrompt: 'Click an available seat to select (up to 4 tickets).',
+        selectedSeatsSummary: (list, total) => `Selected seats: <strong>${list}</strong><br/>Subtotal: <strong style="color:var(--tb-green); font-size:17px">${total}</strong>`,
+        standingSummary: (qty, name, total) => `Quantity: <strong>${qty} × ${name}</strong><br/>Subtotal: <strong style="color:var(--tb-green); font-size:17px">${total}</strong>`,
+        holdSeatsBtn: 'Continue — Hold for 7 min',
+        max4Toast: 'Each account can select up to 4 tickets for this event.',
+        holdSuccessToast: 'Seats held! Please complete payment before the timer expires.',
+        suggestedSeats: (s) => ` · Available nearby: ${s}`,
+        orderHeader: (id, st) => `Order ${id} · ${st}`,
+        holdCountdown: (m, s) => `Hold ${m}:${s}`,
+        promoLabel: 'Promo Code',
+        promoPlaceholder: 'Enter promo code (optional)',
+        paymentMethodLabel: 'Payment method:',
+        paymentMethodValue: 'Bank Transfer QR (VietQR)',
+        generateQrBtn: 'Generate Payment QR',
+        cancelHoldBtn: 'Cancel Hold',
+        cancelSuccessToast: 'Hold cancelled and seats released.',
+        qrBoxTitle: 'SCAN QR TO PAY VIA BANK TRANSFER',
+        bankLabel: 'Bank:',
+        accountNoLabel: 'Account No:',
+        amountLabel: 'Amount:',
+        transferMemoLabel: 'Transfer Memo:',
+        vietqrInstructions: 'Open any banking app, scan the VietQR code, and transfer the exact amount and memo. Your e-ticket will arrive automatically within seconds.',
+        paidSuccessToast: 'Payment confirmed! Your e-tickets have been delivered to your account.',
+        autoRefundToast: 'Seats were no longer available when payment arrived — an automatic refund has been initiated.',
+        refreshTickets: 'Refresh Tickets',
+        accountInfo: (name, email) => `Account: ${name} · Email: ${email}`,
+        eventPrefix: (id) => `Event ${id}`,
+        continuePayment: 'Continue Payment',
+        cancelOrder: 'Cancel Order',
+        noTicketsYet: 'You have no tickets yet. Browse events on the home page to book your first ticket!',
+        seatLabel: 'Seat:',
+        ticketIdLabel: 'Ticket ID:',
+        ticketPriceLabel: 'Price:',
+        copyQrBtn: 'Copy QR Code',
+        copiedQrToast: 'E-ticket QR code copied.',
+        transferBtn: 'Transfer Ticket',
+        transferPrompt: 'Enter recipient email (e.g. bob@gmail.com):',
+        transferConfirm: (id, email) => `Transfer invite (${id}) sent to ${email}.\nConfirm ownership transfer now? (The old QR code will be invalidated immediately)`,
+        transferSuccessToast: 'Ticket transferred! A fresh QR code has been issued to the recipient.',
+        loginTitle: 'Sign In to VTix',
+        registerTitle: 'Create a VTix Account',
+        loginTab: 'Sign In',
+        registerTab: 'Register',
+        loginSubmit: 'Sign In',
+        registerSubmit: 'Create Account & Sign In',
+        fullNameLabel: 'Full Name',
+        fullNamePlaceholder: 'Alex Nguyen',
+        emailLabel: 'Email *',
+        emailPlaceholder: 'you@gmail.com',
+        passwordLabel: 'Password *',
+        passwordPlaceholder: 'Enter password',
+        quickDemoLabel: 'Quick demo accounts:',
+        welcomeToast: (name, email) => `Welcome, ${name} (${email})!`,
+        loggedOutToast: 'Signed out.',
+        loginRequiredToast: 'Please sign in with your email to continue.',
+        requestError: 'Something went wrong. Please try again.',
+        statuses: {
+          Held: 'Held',
+          PaymentPending: 'Awaiting Payment',
+          Confirmed: 'Confirmed',
+          Expired: 'Cancelled / Expired',
+          RefundPending: 'Refunding',
+          Refunded: 'Refunded',
+          Active: 'Active',
+          CheckedIn: 'Checked In',
+          Listed: 'Listed for Resale',
+          TransferPending: 'Transfer Pending',
+          Revoked: 'Transferred',
+          OnSale: 'On Sale',
+          Frozen: 'Starting Soon',
+          Cancelled: 'Cancelled',
+        },
+        errors: {
+          INVALID_EMAIL: 'Please enter a valid email address.',
+          WEAK_PASSWORD: 'Password must be at least 6 characters.',
+          EMAIL_EXISTS: 'This email is already registered. Please sign in.',
+          INVALID_CREDENTIALS: 'Incorrect email or password.',
+          INVALID_SELECTION: 'Please select at least 1 seat or standing ticket.',
+          SEAT_CONFLICT: 'One or more selected seats were just taken. Please pick another.',
+          TICKET_LIMIT_EXCEEDED: 'Ticket limit reached for this account.',
+          CONCURRENT_PAYMENT_PENDING: 'You already have another order awaiting payment. Complete or cancel it first.',
+          PROMO_INVALID: 'Promo code is invalid or fully redeemed.',
+          ORDER_NOT_FOUND: 'Order not found.',
+          FORBIDDEN: 'You do not have permission to perform this action.',
+          INVALID_ORDER_STATE: 'This order cannot be cancelled in its current state.',
+          EVENT_NOT_ON_SALE: 'This event is not currently on sale.',
+          HOLD_EXPIRED: 'Your seat hold expired. Please select seats again.',
+          PAYMENT_EXPIRED: 'Payment window expired. Please place a new order.',
+          TRANSFER_FROZEN: 'Ticket transfers are locked within 24 hours of the event.',
+          RATE_LIMITED: 'Too many requests. Please try again shortly.',
+        },
+      },
+    };
+
+    const CAT_KEY = {
+      'Tất cả': 'catAll',
+      'Nhạc sống': 'catMusic',
+      'Sân khấu & Nghệ thuật': 'catTheater',
+      'Hội thảo & Workshop': 'catTech',
+    };
+
+    const state = {
+      lang: localStorage.getItem('vtix_lang') === 'en' ? 'en' : 'vi',
+      view: 'home',
+      user: null,
+      pendingAfterLogin: null,
+      category: 'Tất cả',
+      events: [],
+      eventId: null,
+      availability: null,
+      zoneId: null,
+      selectedSeats: new Set(),
+      standingQty: 1,
+      admissionToken: null,
+      queueRank: null,
+      activeOrder: null,
+      lastPaymentSession: null,
+      ticketsData: null,
+      pollTimer: null,
+      countdownTimer: null,
+      countdownTarget: null,
+    };
+
+    let authMode = 'login';
+
+    const t = (key, ...args) => {
+      const val = I18N[state.lang][key];
+      return typeof val === 'function' ? val(...args) : (val ?? key);
+    };
+    const locale = () => (state.lang === 'en' ? 'en-US' : 'vi-VN');
+    const evField = (ev, field) => (state.lang === 'en' && ev?.[field + 'En']) || ev?.[field] || '';
+    const labelStatus = (s) => I18N[state.lang].statuses[s] || s;
+    const labelCategory = (c) => (CAT_KEY[c] ? t(CAT_KEY[c]) : c);
+    const vnd = (n) => new Intl.NumberFormat(locale()).format(n) + (state.lang === 'en' ? ' VND' : ' đ');
+    const fmtDate = (ms) => new Date(ms).toLocaleDateString(locale());
+    const fmtDateTime = (ms) => new Date(ms).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
+    const bannerBg = (u) => u && (u.startsWith('/') || u.startsWith('http'))
+      ? `linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(10,12,18,0.88) 100%), url('${u}') center/cover no-repeat`
+      : (u || 'linear-gradient(135deg, #065f46 0%, #0f172a 100%)');
+
+    function localizeError(err) {
+      const code = err?.data?.error;
+      if (code && I18N[state.lang].errors[code]) return I18N[state.lang].errors[code];
+      return err?.message || t('requestError');
+    }
+
+    function applyStaticI18n() {
+      document.documentElement.lang = state.lang;
+      document.title = t('pageTitle');
+      document.querySelectorAll('[data-lang-btn]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.langBtn === state.lang);
+      });
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+        el.placeholder = t(el.dataset.i18nPlaceholder);
+      });
+    }
+
+    function setLang(lang) {
+      state.lang = lang === 'en' ? 'en' : 'vi';
+      localStorage.setItem('vtix_lang', state.lang);
+      applyStaticI18n();
+      renderAuthHeader();
+      syncAuthModalText();
+      if (state.view === 'home') renderEvents();
+      else if (state.view === 'detail' && state.availability) renderEventDetail();
+      else if (state.view === 'booking' && state.availability) renderBookingView();
+      else if (state.view === 'tickets' && state.ticketsData) renderMyTickets();
+    }
+
+    function toast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.borderColor = isError ? '#ef4444' : '#2dc275';
+      el.style.display = 'block';
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.style.display = 'none'; }, 4200);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+        ...opts,
+      });
+      const data = await res.json();
+      if (!res.ok) throw Object.assign(new Error(data.message || data.error || t('requestError')), { data });
+      return data;
+    }
+
+    function showView(name) {
+      state.view = name;
+      ['home', 'detail', 'booking', 'tickets'].forEach((v) => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ---------- AUTH ----------
+    async function loadMe() {
+      const data = await api('/api/auth/me');
+      state.user = data.authenticated ? data.user : null;
+      renderAuthHeader();
+    }
+
+    function renderAuthHeader() {
+      const el = document.getElementById('authArea');
+      if (!state.user) {
+        el.innerHTML = `<button class="tb-auth-btn" onclick="openAuthModal()">${t('loginRegister')}</button>`;
+      } else {
+        const nameParts = (state.user.fullName || 'U').trim().split(/\s+/);
+        const initials = (nameParts[nameParts.length - 1]?.[0] || 'U').toUpperCase();
+        el.innerHTML = `
+          <div class="row" style="gap:8px">
+            <div class="user-pill" onclick="openMyTickets()" title="${t('viewMyTicketsTitle')}">
+              <div class="user-avatar">${initials}</div>
+              <span>${state.user.fullName}</span>
+            </div>
+            <button class="tb-nav-link" style="font-size:12px; opacity:0.9" onclick="logout()">${t('logout')}</button>
+          </div>`;
+      }
+    }
+
+    function openAuthModal(afterLoginFn = null) {
+      state.pendingAfterLogin = afterLoginFn;
+      switchAuthMode('login');
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.add('hidden');
+    }
+
+    function syncAuthModalText() {
+      const isReg = authMode === 'register';
+      document.getElementById('authModalTitle').textContent = isReg ? t('registerTitle') : t('loginTitle');
+      document.getElementById('authSubmitBtn').textContent = isReg ? t('registerSubmit') : t('loginSubmit');
+      document.getElementById('regOnlyFields').classList.toggle('hidden', !isReg);
+      document.getElementById('demoQuickBox').classList.toggle('hidden', isReg);
+      document.getElementById('tabLoginBtn').style.background = isReg ? '#f3f4f6' : '#2dc275';
+      document.getElementById('tabLoginBtn').style.color = isReg ? '#374151' : '#fff';
+      document.getElementById('tabRegBtn').style.background = isReg ? '#2dc275' : '#f3f4f6';
+      document.getElementById('tabRegBtn').style.color = isReg ? '#fff' : '#374151';
+    }
+
+    function switchAuthMode(mode) {
+      authMode = mode;
+      syncAuthModalText();
+    }
+
+    function fillDemoAccount(email) {
+      document.getElementById('authEmail').value = email;
+      document.getElementById('authPassword').value = '123456';
+    }
+
+    async function submitAuth() {
+      try {
+        const email = document.getElementById('authEmail').value.trim();
+        const password = document.getElementById('authPassword').value;
+        const fullName = document.getElementById('authName').value.trim();
+        const url = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+        const res = await api(url, {
+          method: 'POST',
+          body: JSON.stringify({ email, password, fullName }),
+        });
+        state.user = res.user;
+        renderAuthHeader();
+        closeAuthModal();
+        toast(t('welcomeToast', state.user.fullName, state.user.email));
+        const fn = state.pendingAfterLogin;
+        state.pendingAfterLogin = null;
+        if (fn) fn();
+      } catch (err) {
+        toast(localizeError(err), true);
+      }
+    }
+
+    async function logout() {
+      await api('/api/auth/logout', { method: 'POST' });
+      state.user = null;
+      renderAuthHeader();
+      toast(t('loggedOutToast'));
+      goHome();
+    }
+
+    function requireLogin(nextFn) {
+      if (state.user) return nextFn();
+      toast(t('loginRequiredToast'));
+      openAuthModal(nextFn);
+    }
+
+    // ---------- HOME & DISCOVERY ----------
+    async function loadEvents() {
+      const q = document.getElementById('searchInput').value.trim();
+      const params = new URLSearchParams();
+      if (q) params.set('q', q);
+      if (state.category && state.category !== 'Tất cả') params.set('category', state.category);
+      const { events } = await api('/api/events?' + params.toString());
+      state.events = events;
+      renderEvents();
+    }
+
+    function renderEvents() {
+      const q = document.getElementById('searchInput').value.trim();
+      const events = state.events;
+
+      const hero = document.getElementById('heroGrid');
+      const featured = events.slice(0, 2);
+      hero.classList.toggle('hidden', Boolean(q) || state.category !== 'Tất cả');
+      hero.innerHTML = featured.map((ev) => {
+        const title = evField(ev, 'title');
+        const subtitle = evField(ev, 'subtitle');
+        const minPrice = Math.min(...ev.zones.map((z) => z.price));
+        const avail = ev.zones.reduce((s, z) => s + z.available, 0);
+        return `
+          <div class="hero-card" style="background:${bannerBg(ev.bannerUrl)}" onclick="openEventDetail('${ev.id}')">
+            <span class="hero-tag">${labelCategory(ev.category)} · ${t('ticketsLeft', avail)}</span>
+            <h2>${title}</h2>
+            <p>${subtitle}</p>
+            <div class="row" style="justify-content:space-between; width:100%">
+              <button class="hero-cta">${t('viewDetailsFrom', vnd(minPrice))}</button>
+              <span style="font-size:12px; color:#e4e4e7">📅 ${fmtDate(ev.startTime)}</span>
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('gridHeading').textContent = q
+        ? t('searchResults', q)
+        : state.category === 'Tất cả' ? t('featuredEvents') : labelCategory(state.category);
+      document.getElementById('gridCount').textContent = t('eventCount', events.length);
+
+      document.getElementById('eventsGrid').innerHTML = events.length
+        ? events.map((ev) => {
+            const title = evField(ev, 'title');
+            const venue = evField(ev, 'venueName').split('·')[0].trim();
+            const minPrice = Math.min(...ev.zones.map((z) => z.price));
+            const avail = ev.zones.reduce((s, z) => s + z.available, 0);
+            return `
+              <div class="ev-card" onclick="openEventDetail('${ev.id}')">
+                <div class="ev-poster" style="background:${bannerBg(ev.bannerUrl)}">
+                  <span class="ev-cat-pill">${labelCategory(ev.category)}</span>
+                  <div class="ev-poster-title">${title.slice(0, 42)}</div>
+                </div>
+                <div class="ev-body">
+                  <div class="ev-title">${title}</div>
+                  <div>
+                    <div class="ev-price">${t('fromPrice', vnd(minPrice))}</div>
+                    <div class="ev-meta">
+                      <span>📅 ${fmtDateTime(ev.startTime)}</span>
+                      <span>📍 ${venue} · ${t('ticketsLeft', avail)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>`;
+          }).join('')
+        : `<div class="panel" style="grid-column:1/-1; color:var(--muted)">${t('noEventsFound')}</div>`;
+    }
+
+    function goHome() {
+      showView('home');
+      loadEvents();
+    }
+    function searchEvents() {
+      showView('home');
+      loadEvents();
+    }
+    function filterCategory(cat, btn) {
+      state.category = cat;
+      document.querySelectorAll('.cat-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      showView('home');
+      loadEvents();
+    }
+
+    // ---------- EVENT DETAIL ----------
+    async function openEventDetail(eventId) {
+      state.eventId = eventId;
+      state.availability = await api(`/api/events/${encodeURIComponent(eventId)}/availability`);
+      renderEventDetail();
+      showView('detail');
+    }
+
+    function renderEventDetail() {
+      const data = state.availability;
+      if (!data) return;
+      const ev = data.event;
+      const title = evField(ev, 'title');
+      const subtitle = evField(ev, 'subtitle');
+      const desc = evField(ev, 'description') || subtitle;
+      const venue = evField(ev, 'venueName');
+      const minPrice = Math.min(...data.zones.map((z) => z.price));
+
+      document.getElementById('detailHero').innerHTML = `
+        <div class="ticket-stub">
+          <div>
+            <span class="badge badge-Active" style="margin-bottom:10px">${labelCategory(ev.category)} · ${labelStatus(ev.status)}</span>
+            <h1>${title}</h1>
+            <div class="stub-line">📅 <span>${fmtDateTime(ev.startTime)}</span></div>
+            <div class="stub-line">📍 <span>${venue}</span></div>
+            <div class="stub-line">🎟️ <span>${t('maxPerAccount', ev.maxTicketsPerUser)}</span></div>
+          </div>
+          <div class="stub-price">
+            <div style="font-size:13px; color:var(--muted)">${t('startingFrom')}</div>
+            <div style="font-size:24px; font-weight:900; color:var(--tb-green); margin-bottom:14px">${vnd(minPrice)}</div>
+            <button class="btn" style="width:100%; font-size:15px" onclick="startBookingFlow('${ev.id}')">${t('buyTicketsNow')}</button>
+          </div>
+        </div>
+        <div class="ticket-artwork" style="background:${bannerBg(ev.bannerUrl)}">
+          <span class="badge badge-Active" style="align-self:flex-start; margin-bottom:10px">${t('officialETicket')}</span>
+          <h2 style="margin:0 0 6px; font-size:24px">${title}</h2>
+          <p style="margin:0; color:#e4e4e7; font-size:14px">${subtitle}</p>
+        </div>`;
+
+      document.getElementById('detailDesc').textContent = desc;
+      document.getElementById('detailTiers').innerHTML = data.zones.map((z) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px; background:var(--card-2); border-radius:8px; border:1px solid var(--border)">
+          <div>
+            <strong>${z.name}</strong>
+            <div style="font-size:12px; color:var(--muted)">${z.kind === 'Seated' ? t('seatedKind') : t('standingKind')} · ${t('ticketsLeftOf', z.available, z.capacity)}</div>
+          </div>
+          <strong style="color:var(--tb-green)">${vnd(z.price)}</strong>
+        </div>`).join('');
+    }
+
+    // ---------- BOOKING & VIETQR CHECKOUT ----------
+    function startBookingFlow(eventId) {
+      requireLogin(async () => {
+        state.eventId = eventId;
+        state.selectedSeats.clear();
+        state.activeOrder = null;
+        state.lastPaymentSession = null;
+        document.getElementById('checkoutPanel').classList.add('hidden');
+        document.getElementById('qrPayArea').classList.add('hidden');
+
+        const q = await api('/api/queue/enter', {
+          method: 'POST',
+          body: JSON.stringify({ eventId, userId: state.user.id, captchaToken: 'turnstile-ok', autoAdmit: true }),
+        });
+        state.admissionToken = q.token;
+        state.queueRank = q.rank;
+        await refreshAvailability();
+
+        // Auto-resume any existing pending/held order for this user
+        try {
+          const { orders } = await api(`/api/users/${encodeURIComponent(state.user.id)}/tickets`);
+          const now = Date.now();
+          const active = (orders || []).find(
+            (o) =>
+              (o.status === 'PaymentPending' && (!o.paymentExpiresAt || o.paymentExpiresAt > now)) ||
+              (o.status === 'Held' && o.eventId === eventId && o.holdExpiresAt > now)
+          );
+          if (active) {
+            state.activeOrder = active;
+            renderCheckoutPanel(active);
+            if (active.status === 'PaymentPending') await startQrPayment();
+          }
+        } catch {}
+
+        showView('booking');
+      });
+    }
+
+    async function refreshAvailability() {
+      if (!state.eventId) return;
+      state.availability = await api(`/api/events/${encodeURIComponent(state.eventId)}/availability`);
+      if (!state.zoneId || !state.availability.zones.find((z) => z.zoneId === state.zoneId)) {
+        state.zoneId = state.availability.zones[0]?.zoneId;
+      }
+      renderBookingView();
+    }
+
+    function renderBookingView() {
+      const data = state.availability;
+      if (!data) return;
+      document.getElementById('bookingTitle').textContent = evField(data.event, 'title');
+      document.getElementById('bookingSub').textContent = t(
+        'customerLabel',
+        state.user?.fullName || '',
+        state.user?.email || '',
+        evField(data.event, 'venueName')
+      );
+      document.getElementById('queueBadge').textContent = state.queueRank
+        ? t('queueAdmitted', state.queueRank)
+        : t('virtualQueue');
+
+      renderZonesBar();
+      renderZone();
+      if (state.activeOrder) {
+        renderCheckoutPanel(state.activeOrder);
+        if (state.lastPaymentSession) renderQrPayBox(state.lastPaymentSession);
+      }
+    }
+
+    function renderZonesBar() {
+      const zones = state.availability?.zones || [];
+      document.getElementById('zonesBar').innerHTML = zones.map((z) => `
+        <button class="zone-chip ${z.zoneId === state.zoneId ? 'active' : ''}" onclick="selectZone('${z.zoneId}')">
+          <strong>${z.name}</strong> · <span style="color:var(--tb-green)">${vnd(z.price)}</span><br/>
+          <span style="color:var(--muted)">${t('ticketsLeftOf', z.available, z.capacity)}</span>
+        </button>`).join('');
+    }
+
+    function selectZone(zoneId) {
+      state.zoneId = zoneId;
+      state.selectedSeats.clear();
+      state.standingQty = 1;
+      renderZonesBar();
+      renderZone();
+    }
+
+    function renderZone() {
+      const zone = state.availability?.zones.find((z) => z.zoneId === state.zoneId);
+      if (!zone) return;
+      document.getElementById('zoneMeta').textContent = zone.kind === 'Seated'
+        ? t('zoneMetaSeated', zone.name, vnd(zone.price))
+        : t('zoneMetaStanding', zone.name, vnd(zone.price));
+
+      const area = document.getElementById('seatArea');
+      if (zone.kind === 'Seated') {
+        const rows = {};
+        for (const s of zone.seats) {
+          (rows[s.row] = rows[s.row] || []).push(s);
+        }
+        area.innerHTML = `<div style="display:grid; gap:8px">${Object.entries(rows).map(([rowLabel, seats]) => `
+          <div style="display:flex; align-items:center; gap:8px">
+            <span style="width:20px; font-size:12px; font-weight:700; color:var(--muted); text-align:center">${rowLabel}</span>
+            <div style="display:grid; flex:1; grid-template-columns:repeat(${seats.length}, minmax(40px, 1fr)); gap:7px">
+              ${seats.map((s) => {
+                const cls = state.selectedSeats.has(s.id) ? 'SELECTED' : s.status;
+                return `<div class="seat ${cls}" onclick="toggleSeat('${s.id}','${s.status}')">${s.row}${s.number}</div>`;
+              }).join('')}
+            </div>
+          </div>`).join('')}</div>`;
+      } else {
+        area.innerHTML = `
+          <div style="padding:22px; background:var(--card-2); border-radius:10px; text-align:center">
+            <div style="font-size:14px; margin-bottom:12px">${t('standingBanner', zone.available)}</div>
+            <div class="row" style="justify-content:center">
+              <button class="btn btn-sec" onclick="changeStanding(-1)">−</button>
+              <strong style="font-size:22px; min-width:40px">${state.standingQty}</strong>
+              <button class="btn btn-sec" onclick="changeStanding(1)">+</button>
+            </div>
+          </div>`;
+      }
+      updateSelectionSummary(zone);
+    }
+
+    function toggleSeat(seatId, status) {
+      if (status !== 'FREE') return;
+      if (state.selectedSeats.has(seatId)) state.selectedSeats.delete(seatId);
+      else {
+        if (state.selectedSeats.size >= 4) return toast(t('max4Toast'), true);
+        state.selectedSeats.add(seatId);
+      }
+      renderZone();
+    }
+
+    function changeStanding(delta) {
+      state.standingQty = Math.max(1, Math.min(4, state.standingQty + delta));
+      renderZone();
+    }
+
+    function updateSelectionSummary(zone) {
+      const el = document.getElementById('selectionSummary');
+      if (zone.kind === 'Seated') {
+        const list = [...state.selectedSeats];
+        el.innerHTML = list.length
+          ? t('selectedSeatsSummary', list.join(', '), vnd(list.length * zone.price))
+          : t('selectSeatPrompt');
+      } else {
+        el.innerHTML = t('standingSummary', state.standingQty, zone.name, vnd(state.standingQty * zone.price));
+      }
+    }
+
+    async function holdSelectedSeats() {
+      if (!state.user) return requireLogin(() => holdSelectedSeats());
+      const zone = state.availability?.zones.find((z) => z.zoneId === state.zoneId);
+      if (!zone) return;
+      try {
+        const res = await api('/api/sales/hold', {
+          method: 'POST',
+          body: JSON.stringify({
+            eventId: state.eventId,
+            zoneId: zone.zoneId,
+            userId: state.user.id,
+            seatIds: zone.kind === 'Seated' ? [...state.selectedSeats] : [],
+            quantity: zone.kind === 'Standing' ? state.standingQty : 0,
+            admissionToken: state.admissionToken,
+            requireToken: false,
+          }),
+        });
+        state.activeOrder = res.order;
+        state.lastPaymentSession = null;
+        state.admissionToken = null;
+        state.selectedSeats.clear();
+        toast(t('holdSuccessToast'));
+        renderCheckoutPanel(res.order);
+        await refreshAvailability();
+      } catch (err) {
+        const sug = err.data?.details?.suggestions?.map((s) => s.id).join(', ');
+        toast(localizeError(err) + (sug ? t('suggestedSeats', sug) : ''), true);
+        await refreshAvailability();
+      }
+    }
+
+    function renderCheckoutPanel(order) {
+      document.getElementById('checkoutPanel').classList.remove('hidden');
+      document.getElementById('ordCode').textContent = t('orderHeader', order.id, labelStatus(order.status));
+      document.getElementById('ordAmount').textContent = vnd(order.totalAmount);
+      startCountdown(order.paymentExpiresAt || order.holdExpiresAt);
+    }
+
+    async function cancelActiveOrder(explicitOrderId = null) {
+      const targetId = explicitOrderId || state.activeOrder?.id;
+      if (!targetId || !state.user) return;
+      try {
+        await api(`/api/orders/${encodeURIComponent(targetId)}/cancel`, {
+          method: 'POST',
+          body: JSON.stringify({ userId: state.user.id }),
+        });
+        clearInterval(state.pollTimer);
+        clearInterval(state.countdownTimer);
+        if (state.activeOrder?.id === targetId) {
+          state.activeOrder = null;
+          state.lastPaymentSession = null;
+        }
+        document.getElementById('checkoutPanel').classList.add('hidden');
+        document.getElementById('qrPayArea').classList.add('hidden');
+        toast(t('cancelSuccessToast'));
+        await refreshAvailability();
+        if (state.view === 'tickets') await loadMyTickets();
+      } catch (err) {
+        toast(localizeError(err), true);
+      }
+    }
+
+    function startCountdown(expiresAt) {
+      state.countdownTarget = expiresAt;
+      clearInterval(state.countdownTimer);
+      const tick = () => {
+        const sec = Math.max(0, Math.floor((state.countdownTarget - Date.now()) / 1000));
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        document.getElementById('ordCountdown').textContent = t('holdCountdown', m, s);
+      };
+      tick();
+      state.countdownTimer = setInterval(tick, 1000);
+    }
+
+    function renderQrPayBox(s) {
+      const area = document.getElementById('qrPayArea');
+      area.classList.remove('hidden');
+      area.innerHTML = `
+        <div class="qr-box">
+          <div style="font-weight:800; color:#047857; margin-bottom:6px">${t('qrBoxTitle')}</div>
+          <img src="${s.qrImageUrl}" alt="VietQR Payment" />
+          <div style="font-size:13px; margin-top:8px">
+            ${t('bankLabel')} <strong>${s.bankCode}</strong> · ${t('accountNoLabel')} <strong>${s.accountNo}</strong><br/>
+            ${t('amountLabel')} <strong style="color:#dc2626">${vnd(s.amountVnd)}</strong><br/>
+            ${t('transferMemoLabel')} <strong style="color:#1d4ed8">${s.transferContent}</strong>
+          </div>
+          <p style="font-size:11px; color:#4b5563; margin:8px 0 0">${t('vietqrInstructions')}</p>
+        </div>`;
+    }
+
+    async function startQrPayment() {
+      if (!state.activeOrder || !state.user) return;
+      const promoCode = document.getElementById('promoInput').value.trim() || null;
+      try {
+        const res = await api('/api/payments/start', {
+          method: 'POST',
+          body: JSON.stringify({ orderId: state.activeOrder.id, userId: state.user.id, promoCode, gateway: 'vietqr_sepay' }),
+        });
+        state.activeOrder = res.order;
+        state.lastPaymentSession = res.paymentSession;
+        renderCheckoutPanel(res.order);
+        renderQrPayBox(res.paymentSession);
+        startOrderPolling(res.order.id);
+      } catch (err) {
+        toast(localizeError(err), true);
+      }
+    }
+
+    function startOrderPolling(orderId) {
+      clearInterval(state.pollTimer);
+      state.pollTimer = setInterval(async () => {
+        try {
+          const { order } = await api(`/api/orders/${encodeURIComponent(orderId)}`);
+          if (order.status === 'Confirmed') {
+            clearInterval(state.pollTimer);
+            toast(t('paidSuccessToast'));
+            openMyTickets();
+          } else if (order.status === 'Refunded') {
+            clearInterval(state.pollTimer);
+            toast(t('autoRefundToast'), true);
+          }
+        } catch {}
+      }, 2500);
+    }
+
+    // ---------- MY TICKETS ----------
+    function openMyTickets() {
+      requireLogin(() => {
+        showView('tickets');
+        loadMyTickets();
+      });
+    }
+
+    async function loadMyTickets() {
+      if (!state.user) return;
+      state.ticketsData = await api(`/api/users/${encodeURIComponent(state.user.id)}/tickets`);
+      renderMyTickets();
+    }
+
+    function renderMyTickets() {
+      if (!state.user || !state.ticketsData) return;
+      const { tickets, orders } = state.ticketsData;
+      document.getElementById('ticketOwnerInfo').textContent = t('accountInfo', state.user.fullName, state.user.email);
+
+      const evMap = new Map((state.events || []).map((e) => [e.id, e]));
+      const evTitle = (id) => {
+        const ev = evMap.get(id);
+        return ev ? evField(ev, 'title') : t('eventPrefix', id);
+      };
+
+      const now = Date.now();
+      const pending = (orders || []).filter(
+        (o) =>
+          (o.status === 'PaymentPending' && (!o.paymentExpiresAt || o.paymentExpiresAt > now)) ||
+          (o.status === 'Held' && o.holdExpiresAt > now)
+      );
+      document.getElementById('pendingOrdersBox').innerHTML = pending.map((o) => `
+        <div class="panel" style="border-color:var(--warn); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px">
+          <div>
+            <strong>${t('orderHeader', o.id, `<span style="color:var(--warn)">${labelStatus(o.status)}</span>`)}</strong>
+            <div style="font-size:12.5px; color:var(--muted)">${evTitle(o.eventId)} · ${vnd(o.totalAmount)}</div>
+          </div>
+          <div class="row">
+            <button class="btn" style="padding:7px 12px; font-size:12.5px" onclick="startBookingFlow('${o.eventId}')">${t('continuePayment')}</button>
+            <button class="btn btn-sec" style="padding:7px 12px; font-size:12.5px" onclick="cancelActiveOrder('${o.id}')">${t('cancelOrder')}</button>
+          </div>
+        </div>`).join('');
+
+      const wrap = document.getElementById('ticketsList');
+      if (!tickets.length) {
+        wrap.innerHTML = `<div class="panel" style="color:var(--muted)">${t('noTicketsYet')}</div>`;
+        return;
+      }
+      wrap.innerHTML = tickets.map((tk) => `
+        <div class="ticket-card">
+          <div class="qr-wrap" id="qr-${tk.id}"></div>
+          <div style="min-width:0">
+            <div class="row" style="justify-content:space-between">
+              <strong style="font-size:16px">${evTitle(tk.eventId)}</strong>
+              <span class="badge badge-${tk.status}">${labelStatus(tk.status)}</span>
+            </div>
+            <div style="font-size:13.5px; color:var(--muted); margin-top:6px">
+              ${t('seatLabel')} <strong style="color:var(--text)">${tk.seatLabel}</strong> ·
+              ${t('ticketIdLabel')} <strong style="color:var(--text)">${tk.id}</strong> ·
+              ${t('ticketPriceLabel')} <strong style="color:var(--tb-green)">${vnd(tk.faceValue)}</strong>
+            </div>
+            <div class="row" style="margin-top:14px">
+              <button class="btn btn-sec" style="padding:7px 12px; font-size:12.5px" onclick="copyTicketQr('${tk.signedPayload}')">${t('copyQrBtn')}</button>
+              ${tk.status === 'Active' ? `
+                <button class="btn btn-sec" style="padding:7px 12px; font-size:12.5px" onclick="transferTicket('${tk.id}')">${t('transferBtn')}</button>
+              ` : ''}
+            </div>
+          </div>
+        </div>`).join('');
+
+      for (const tk of tickets) {
+        const el = document.getElementById('qr-' + tk.id);
+        if (window.qrcode && el) {
+          const qr = window.qrcode(0, 'M');
+          qr.addData(tk.signedPayload);
+          qr.make();
+          el.innerHTML = qr.createSvgTag({ scalable: true, margin: 2 });
+        }
+      }
+    }
+
+    function copyTicketQr(payload) {
+      navigator.clipboard?.writeText(payload);
+      toast(t('copiedQrToast'));
+    }
+
+    async function transferTicket(ticketId) {
+      const recipientPhone = prompt(t('transferPrompt'), 'bob@gmail.com');
+      if (!recipientPhone) return;
+      try {
+        const { transfer } = await api(`/api/tickets/${encodeURIComponent(ticketId)}/transfer`, {
+          method: 'POST',
+          body: JSON.stringify({ userId: state.user.id, recipientPhone }),
+        });
+        if (confirm(t('transferConfirm', transfer.id, recipientPhone))) {
+          await api(`/api/transfers/${encodeURIComponent(transfer.id)}/accept`, {
+            method: 'POST',
+            body: JSON.stringify({ recipientUserId: recipientPhone }),
+          });
+          toast(t('transferSuccessToast'));
+        }
+        loadMyTickets();
+      } catch (err) {
+        toast(localizeError(err), true);
+      }
+    }
+
+    (async () => {
+      applyStaticI18n();
+      syncAuthModalText();
+      await loadMe();
+      await loadEvents();
+    })();
+  </script>
+</body>
+</html>

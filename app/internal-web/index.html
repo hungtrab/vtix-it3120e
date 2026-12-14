@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VTix Workspace — Chọn Không Gian Làm Việc</title>
+  <style>
+    :root { --bg:#0b1120; --card:#111827; --border:#334155; --green:#2dc275; --amber:#f59e0b; --text:#f8fafc; --muted:#94a3b8; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:Inter,system-ui,sans-serif; background:var(--bg); color:var(--text); display:grid; place-items:center; padding:24px; }
+    .wrap { max-width:860px; width:100%; }
+    .top-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+    .top-pill { display:inline-block; background:#78350f; color:#fef3c7; padding:5px 12px; border-radius:999px; font-size:12px; font-weight:700; }
+    .lang-pill { display:inline-flex; align-items:center; background:#1e293b; border:1px solid var(--border); border-radius:999px; padding:2px; gap:2px; }
+    .lang-pill button { background:transparent; border:none; color:#cbd5e1; font-size:11.5px; font-weight:800; padding:4px 10px; border-radius:999px; cursor:pointer; }
+    .lang-pill button.active { background:var(--green); color:#052e16; }
+    h1 { margin:0 0 8px; font-size:28px; }
+    .sub { color:var(--muted); margin:0 0 28px; font-size:14.5px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+    @media (max-width:720px) { .grid { grid-template-columns:1fr; } }
+    a.portal { text-decoration:none; color:inherit; background:var(--card); border:1.5px solid var(--border); border-radius:16px; padding:26px; display:flex; flex-direction:column; justify-content:space-between; transition:transform .15s, border-color .15s; }
+    a.portal:hover { transform:translateY(-3px); }
+    a.portal.gate:hover { border-color:var(--amber); }
+    a.portal.org:hover { border-color:var(--green); }
+    .icon { font-size:34px; margin-bottom:12px; }
+    h2 { margin:0 0 8px; font-size:20px; }
+    p { margin:0 0 16px; color:var(--muted); font-size:13.5px; line-height:1.55; }
+    .creds { background:#0f172a; border:1px solid #1e293b; border-radius:8px; padding:10px 12px; font-size:12px; color:#cbd5e1; margin-bottom:16px; line-height:1.6; }
+    .cta { display:inline-block; padding:10px 16px; border-radius:8px; font-weight:700; font-size:13.5px; text-align:center; }
+    .cta.amber { background:var(--amber); color:#111827; }
+    .cta.green { background:var(--green); color:#052e16; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-row">
+      <span class="top-pill" data-i18n="topPill"></span>
+      <div class="lang-pill" role="group" aria-label="Language">
+        <button type="button" data-lang-btn="en" onclick="setLang('en')">EN</button>
+        <button type="button" data-lang-btn="vi" onclick="setLang('vi')">VI</button>
+      </div>
+    </div>
+
+    <h1 data-i18n="heading"></h1>
+    <p class="sub" data-i18n="subtitle"></p>
+
+    <div class="grid">
+      <a class="portal gate" href="/gate">
+        <div>
+          <div class="icon">📷</div>
+          <h2>VTix Check-in Manager</h2>
+          <p data-i18n="gateDesc"></p>
+          <div class="creds">
+            <span data-i18n="gateAccounts"></span><br/>
+            • <code>gate1@vtix.vn</code> (<span data-i18n="gateA"></span>)<br/>
+            • <code>gate2@vtix.vn</code> (<span data-i18n="gateB"></span>)
+          </div>
+        </div>
+        <span class="cta amber" data-i18n="gateCta"></span>
+      </a>
+
+      <a class="portal org" href="/organizer">
+        <div>
+          <div class="icon">🏢</div>
+          <h2>VTix Organizer Center</h2>
+          <p data-i18n="orgDesc"></p>
+          <div class="creds">
+            <span data-i18n="orgAccounts"></span><br/>
+            • <code>org@vtix.vn</code><br/>
+            • <span data-i18n="orgScope"></span>
+          </div>
+        </div>
+        <span class="cta green" data-i18n="orgCta"></span>
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const I18N = {
+      vi: {
+        pageTitle: 'VTix Workspace — Chọn Không Gian Làm Việc',
+        topPill: 'VTIX WORKSPACE · HỆ THỐNG NỘI BỘ',
+        heading: 'Chọn không gian làm việc',
+        subtitle: 'Đăng nhập đúng cổng theo vai trò được phân quyền để quản lý sự kiện hoặc kiểm soát vé tại địa điểm tổ chức.',
+        gateDesc: 'Dành cho đội ngũ soát vé tại cửa sự kiện: quét mã QR bằng camera, hỗ trợ hoạt động ngoại tuyến khi mất kết nối mạng, tra cứu check-in thủ công và đồng bộ lịch sử vào cổng.',
+        gateAccounts: 'Tài khoản soát vé:',
+        gateA: 'Cổng A',
+        gateB: 'Cổng B',
+        gateCta: 'Đăng nhập Soát vé →',
+        orgDesc: 'Dành cho Ban tổ chức & Doanh nghiệp: khởi tạo sự kiện, cấu hình sơ đồ chỗ ngồi, phát hành mã khuyến mãi, theo dõi doanh thu thời gian thực, danh sách người tham dự và vận hành hệ thống.',
+        orgAccounts: 'Tài khoản Ban tổ chức:',
+        orgScope: 'Quản trị sự kiện & doanh thu',
+        orgCta: 'Đăng nhập Ban tổ chức →',
+      },
+      en: {
+        pageTitle: 'VTix Workspace — Select Internal Portal',
+        topPill: 'VTIX WORKSPACE · INTERNAL PORTAL',
+        heading: 'Select Your Workspace',
+        subtitle: 'Sign in to the portal assigned to your role to manage events or verify tickets at the venue entrance.',
+        gateDesc: 'For on-site gate staff: scan e-ticket QR codes via camera, continue check-in offline during network outages, perform manual ticket lookup, and sync gate logs.',
+        gateAccounts: 'Gate staff accounts:',
+        gateA: 'Gate A',
+        gateB: 'Gate B',
+        gateCta: 'Open Gate Check-in →',
+        orgDesc: 'For event organizers & operators: publish events, configure seating layouts, launch promo codes, track live revenue and attendees, and manage system operations.',
+        orgAccounts: 'Organizer account:',
+        orgScope: 'Event & revenue management',
+        orgCta: 'Open Organizer Center →',
+      },
+    };
+
+    let lang = localStorage.getItem('vtix_lang') === 'en' ? 'en' : 'vi';
+
+    function setLang(next) {
+      lang = next === 'en' ? 'en' : 'vi';
+      localStorage.setItem('vtix_lang', lang);
+      document.documentElement.lang = lang;
+      document.title = I18N[lang].pageTitle;
+      document.querySelectorAll('[data-lang-btn]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.langBtn === lang);
+      });
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        el.textContent = I18N[lang][el.dataset.i18n] || '';
+      });
+    }
+
+    setLang(lang);
+  </script>
+</body>
+</html>
