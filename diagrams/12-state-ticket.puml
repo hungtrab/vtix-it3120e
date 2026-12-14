@@ -1,0 +1,19 @@
+@startuml
+!include common/style.puml
+title Ticket — State Machine Diagram (Transfer Rotation & T-24h Freeze)
+
+[*] --> Active : orderConfirmed / signPersistentEd25519(qrVersion=1)
+
+Active --> TransferPending : initiateTransfer [now < T-24h]\n/ startInviteTimer(48h)
+TransferPending --> Active : inviteExpired(48h) OR reached(T-24h) OR senderCancel\n/ restoreOwner()
+TransferPending --> Revoked : recipientAccepts [now < T-24h]\n/ issueNewTicket(qrVersion+1)
+
+Active --> CheckedIn : gateScanValid(online OR offline OR manual)\n/ recordCheckin()
+Active --> Refunded : eventCancelled OR rescheduleRefund\n/ invalidateQR()
+
+TransferPending --> Refunded : eventCancelled / cancelInvite()
+
+CheckedIn --> [*]
+Revoked --> [*]
+Refunded --> [*]
+@enduml

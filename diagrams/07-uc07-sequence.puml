@@ -1,0 +1,56 @@
+@startuml
+!include common/style.puml
+title UC07 — Select & Hold Seats (Sequence Diagram — B-C-E)
+
+actor Customer
+participant ":SeatMapScreen\n<<boundary>>" as UI
+participant ":HoldSeatsController\n<<control>>" as Ctrl
+participant ":EligibilityController\n<<control>>" as Elig
+participant ":Zone / Seat\n<<entity>>" as Inv
+participant ":SeatHold\n<<entity>>" as Hold
+participant ":Order\n<<entity>>" as Ord
+
+Customer ->> UI : 1: submitHold(zoneId, seatIds, token)
+activate UI
+UI -> Ctrl : 1.1: holdSeats(userId, token, zoneId, seatIds)
+activate Ctrl
+
+Ctrl -> Elig : 1.2: verifyTokenAndLimit(userId, eventId, token, qty)
+activate Elig
+Elig --> Ctrl : eligibilityResult
+deactivate Elig
+
+alt token invalid OR exceeds 4-ticket limit
+  Ctrl --> UI : 1.3a: reject(reason)
+  UI --> Customer : displayError(reason)
+else eligible
+  alt Zone.kind == Seated
+    Ctrl -> Inv : 1.3b: atomicLockSeats(seatIds)
+    activate Inv
+    Inv --> Ctrl : lockResult
+    deactivate Inv
+  else Zone.kind == Standing
+    Ctrl -> Inv : 1.3c: atomicDecrementCapacity(qty)
+    activate Inv
+    Inv --> Ctrl : lockResult
+    deactivate Inv
+  end
+
+  alt seat already taken (C08)
+    Ctrl -> Inv : 1.4a: findNearestFreeSeats(zoneId, qty)
+    activate Inv
+    Inv --> Ctrl : suggestions
+    deactivate Inv
+    Ctrl --> UI : 1.5a: conflict(suggestions)
+    UI --> Customer : showConflictAndSuggestions(suggestions)
+  else lock acquired
+    Ctrl -> Hold : 1.4b: <<create>> SeatHold(TTL=7m)
+    Ctrl -> Ord : 1.5b: <<create>> Order(status=Held)
+    Ctrl --> UI : 1.6: holdConfirmed(orderId, expiresAt)
+    UI --> Customer : showCountdownAndCheckout(orderId, 7:00)
+  end
+end
+
+deactivate Ctrl
+deactivate UI
+@enduml

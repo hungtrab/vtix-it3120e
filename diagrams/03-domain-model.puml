@@ -1,0 +1,145 @@
+@startuml
+!include common/style.puml
+hide circle
+hide methods
+title VTix — Domain Class Diagram (No Types, No Methods, No Foreign Keys)
+
+class User {
+  email
+  passwordHash
+  fullName
+  phone
+  role
+  verifiedAt
+}
+
+class Session {
+  token
+  expiresAt
+  createdAt
+}
+
+class Event {
+  title
+  category
+  venueName
+  bannerUrl
+  startTime
+  saleOpenTime
+  layoutVersion
+  maxTicketsPerUser
+  status
+}
+
+class Zone {
+  name
+  kind
+  price
+  capacity
+  soldCount
+}
+
+class Seat {
+  rowLabel
+  seatNumber
+  status
+}
+
+class QueueEntry {
+  rank
+  lastSeenAt
+  tokenJti
+  status
+}
+
+class SeatHold {
+  expiresAt
+  quantity
+}
+
+class Order {
+  totalAmount
+  discountAmount
+  holdExpiresAt
+  paymentExpiresAt
+  status
+  createdAt
+}
+
+class OrderItem {
+  unitPrice
+  seatLabel
+}
+
+class PaymentTransaction {
+  gateway
+  gatewayTxnId
+  amount
+  status
+  paidAt
+}
+
+class Ticket {
+  qrVersion
+  signedPayload
+  faceValue
+  status
+}
+
+class TicketTransfer {
+  recipientEmail
+  expiresAt
+  status
+}
+
+class PromoCode {
+  code
+  discountValue
+  maxUses
+  usedCount
+}
+
+class CheckinRecord {
+  gateId
+  scannedAt
+  offlineFlag
+  conflictFlag
+}
+
+class Settlement {
+  grossAmount
+  platformFee
+  netPayout
+  eligibleAt
+  status
+}
+
+' Auth & Events
+User "1" -- "0..*" Session : holds >
+User "1" -- "0..*" Event : organizes >
+Event "1" *-- "1..*" Zone : contains >
+Zone "1" *-- "0..*" Seat : has >
+Event "1" -- "0..*" PromoCode : offers >
+Event "1" -- "0..1" Settlement : settles >
+
+' Waiting room & Hold
+User "1" -- "0..*" QueueEntry : joins >
+Event "1" -- "0..*" QueueEntry : queues >
+User "1" -- "0..*" SeatHold : holds >
+Zone "1" -- "0..*" SeatHold : reserves >
+
+' Orders & Payment
+User "1" -- "0..*" Order : places >
+Event "1" -- "0..*" Order : sells >
+Order "0..*" -- "0..1" PromoCode : applies >
+Order "1" *-- "1..*" OrderItem : includes >
+OrderItem "0..*" -- "0..1" Seat : books >
+OrderItem "0..*" -- "1" Zone : belongs to >
+Order "1" -- "0..*" PaymentTransaction : paid by >
+
+' Tickets & Check-in
+OrderItem "1" -- "0..1" Ticket : issues >
+User "1" -- "0..*" Ticket : owns >
+Ticket "1" -- "0..*" TicketTransfer : transferred via >
+Ticket "1" -- "0..*" CheckinRecord : scanned in >
+@enduml

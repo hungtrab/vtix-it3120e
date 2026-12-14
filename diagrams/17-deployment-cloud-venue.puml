@@ -1,0 +1,60 @@
+@startuml
+!include common/style.puml
+title VTix — Deployment View (3 Subdomains on Homecoming / Cloud + Public SePay Funnel)
+
+node "Customer Devices" {
+  artifact "Public Customer Web\nhttp://vtix.<IP>.nip.io\n(Ticketbox UI + Bank App)" as Client
+}
+
+node "Venue Gate Staff Devices (GateStaff Only)" {
+  artifact "Check-in Manager\nhttp://gate.<IP>.nip.io\n(Camera QR + Offline Ed25519)" as GateApp
+}
+
+node "Organizer / Admin Devices (Organizer Only)" {
+  artifact "Organizer Center\nhttp://organizer.<IP>.nip.io\n(Create Event, Revenue, Ops)" as OrgApp
+}
+
+cloud "External Services & Public HTTPS Ingress" {
+  node "Tailscale Funnel HTTPS (:443)\n/api/webhooks/sepay\n(or Cloudflare CDN/WAF in Prod)" as Funnel
+  node "SePay Open Banking\n& VietQR (NAPAS 247)" as PayRail
+  node "Gmail / Purelymail\nSMTPS (:465 TLS)" as MailRail
+}
+
+node "Docker Host — Homecoming (16 vCPU / 15GB RAM)\nor Oracle Cloud Ampere A1 (arm64) / GCP Singapore (amd64)" {
+  node "vtix-nginx (nginx:1.27-alpine, :80)" as Proxy {
+    artifact "Subdomain VHosts:\nvtix.* | gate.* | organizer.*\n+ 3-Tier Rate Limit + 2s Cache" as NgxConf
+  }
+
+  node "vtix-app (node:22-alpine)" as AppNode {
+    artifact "Public Server (:3000)\n+ App Rate Limiter" as PubApp
+    artifact "Internal RBAC Server (:3001)\n(GateStaff vs Organizer)" as IntApp
+    artifact "Zone-Partitioned Sales PUs\n(PU-1 Zone A/B | PU-2 Zone C/D)" as PUs
+  }
+
+  node "Persistent Docker Volume (/app/data)" {
+    database "SQLite WAL (vtix.db)\n[PostgreSQL 16 + Redis 7 in Prod]\nUNIQUE + CHECK + Outbox" as DB
+    file "ed25519.key.json\n(Persistent Signing Key)" as KeyFile
+  }
+}
+
+' 3 Isolated Subdomain Entry Paths
+Client --> Proxy : <<HTTP/HTTPS vtix.*>>
+GateApp --> Proxy : <<HTTP/HTTPS gate.*>>
+OrgApp --> Proxy : <<HTTP/HTTPS organizer.*>>
+
+' Public Internet SePay Webhook via Tailscale Funnel
+PayRail --> Funnel : <<HTTPS POST /api/webhooks/sepay>>
+Funnel --> Proxy : <<HTTP :80>>
+
+' Internal Proxy -> App routing
+Proxy --> PubApp : <<vtix.* -> :3000>>
+Proxy --> IntApp : <<gate.* / organizer.* -> :3001>>
+
+PubApp --> PUs
+PubApp --> DB
+IntApp --> DB
+IntApp --> PUs
+PubApp --> KeyFile
+IntApp --> KeyFile
+PubApp --> MailRail : <<SMTPS :465>>
+@enduml

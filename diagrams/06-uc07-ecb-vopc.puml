@@ -1,0 +1,72 @@
+@startuml
+!include common/style.puml
+title UC07 — Select & Hold Seats (Analysis Class / ECB VOPC)
+
+class SeatMapScreen <<boundary>> {
+  +showAvailability(zones)
+  +submitHoldRequest(eventId, zoneId, selection)
+  +showHoldConfirmation(order, expiresAt)
+  +showConflictSuggestions(alternatives)
+}
+
+class HoldSeatsController <<control>> {
+  +loadAvailability(eventId, token)
+  +holdSeats(userId, token, zoneId, selection)
+  +releaseExpiredHold(holdId)
+}
+
+class EligibilityController <<control>> {
+  +verifyAdmissionToken(userId, token)
+  +checkTicketLimit(userId, eventId, qty)
+}
+
+class QueueEntry <<entity>> {
+  -tokenJti
+  -status
+  +markConsumed()
+}
+
+class Zone <<entity>> {
+  -kind
+  -price
+  -capacity
+  -soldCount
+  +tryReserveStanding(qty)
+}
+
+class Seat <<entity>> {
+  -rowLabel
+  -seatNumber
+  -status
+  +tryLock(holdId)
+}
+
+class SeatHold <<entity>> {
+  -expiresAt
+  -quantity
+  +isExpired(now)
+}
+
+class Order <<entity>> {
+  -totalAmount
+  -status
+  +createHeld(items)
+}
+
+' Strict ECB: Boundary <-> Control <-> Entity (NO Boundary -> Entity)
+SeatMapScreen "1" -- "1" HoldSeatsController
+HoldSeatsController "1" ..> "1" EligibilityController : <<include UC-I01>>
+EligibilityController "1" -- "0..*" QueueEntry
+EligibilityController "1" -- "0..*" Order
+
+HoldSeatsController "1" -- "1" Zone
+HoldSeatsController "1" -- "0..*" Seat
+HoldSeatsController "1" -- "0..*" SeatHold
+HoldSeatsController "1" -- "0..*" Order
+
+note bottom of SeatMapScreen
+  Strict ECB rule enforced:
+  Boundary talks ONLY to Control.
+  Never Boundary -> Entity.
+end note
+@enduml

@@ -1,0 +1,121 @@
+' VTix Unified UML Style — Clean, minimalist, print-friendly & high readability
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam dpi 160
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam defaultTextAlignment center
+
+skinparam ArrowColor #334155
+skinparam ArrowFontColor #1E293B
+skinparam ArrowFontSize 11
+skinparam ArrowThickness 1.3
+
+skinparam actor {
+  BackgroundColor #EFF6FF
+  BorderColor #1D4ED8
+  FontColor #0F172A
+  FontStyle bold
+}
+
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+}
+
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #64748B
+  FontColor #0F172A
+  FontStyle bold
+}
+
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #64748B
+  FontColor #0F172A
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #EFF6FF
+  BorderColor #1E3A8A
+  FontColor #0F172A
+  AttributeFontSize 11
+  StereotypeFontSize 10
+  StereotypeFontColor #1D4ED8
+}
+
+skinparam interface {
+  BackgroundColor #ECFDF5
+  BorderColor #047857
+  FontColor #064E3B
+}
+
+skinparam component {
+  BackgroundColor #F8FAFC
+  BorderColor #1E3A8A
+  FontColor #0F172A
+}
+
+skinparam node {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+}
+
+skinparam database {
+  BackgroundColor #FEFCE8
+  BorderColor #A16207
+  FontColor #0F172A
+}
+
+skinparam queue {
+  BackgroundColor #FDF4FF
+  BorderColor #7E22CE
+  FontColor #0F172A
+}
+
+skinparam state {
+  BackgroundColor #F8FAFC
+  BorderColor #1E3A8A
+  FontColor #0F172A
+  StartColor #0F172A
+  EndColor #0F172A
+}
+
+skinparam activity {
+  BackgroundColor #F8FAFC
+  BorderColor #1E3A8A
+  FontColor #0F172A
+  DiamondBackgroundColor #FEF9C3
+  DiamondBorderColor #A16207
+  StartColor #0F172A
+  EndColor #0F172A
+  BarColor #0F172A
+}
+
+skinparam sequence {
+  LifeLineBorderColor #475569
+  LifeLineBackgroundColor #F1F5F9
+  ParticipantBackgroundColor #EFF6FF
+  ParticipantBorderColor #1E3A8A
+  ParticipantFontColor #0F172A
+  ParticipantFontStyle bold
+  BoxBorderColor #94A3B8
+  BoxBackgroundColor #F8FAFC
+  GroupBorderColor #475569
+  GroupBackgroundColor #F1F5F9
+  DividerBackgroundColor #E2E8F0
+}
+
+skinparam note {
+  BackgroundColor #FFFBEB
+  BorderColor #D97706
+  FontColor #451A03
+  FontSize 11
+}

@@ -1,0 +1,53 @@
+@startuml
+!include common/style.puml
+title VTix — Process View (Rate Limit, Zone PU Failover, Sync Commit & Offline Gate)
+
+rectangle "Process 1: Edge Ingress & Waiting Room" as P1 {
+  component "Nginx Multi-Tier Rate Limit\n(5r/m Auth, 5r/s Hold, 2s Cache)" as NGX
+  component "App Token-Bucket Limiter\n+ Argon2id Auth (UC15)" as AUTH
+  component "Waiting Room + HMAC Token" as WR_TOK
+  NGX -> AUTH
+  AUTH -> WR_TOK
+}
+
+rectangle "Process 2: Zone-Partitioned Sales PUs (Space-Based)" as P2 {
+  rectangle "Sales PU-1" as PU1 {
+    component "Zone A/B Primary Grid\n(Single-threaded Atomic Hold)" as Z1P
+    component "Zone C/D Standby Mirror" as Z1S
+  }
+  rectangle "Sales PU-2" as PU2 {
+    component "Zone C/D Primary Grid\n(Single-threaded Atomic Hold)" as Z2P
+    component "Zone A/B Standby Mirror" as Z2S
+  }
+  Z1P ..> Z2S : <<hold mirror>>
+  Z2P ..> Z1S : <<hold mirror>>
+  Z1P <..> Z2P : <<heartbeat / auto-promote (C12)>>
+}
+
+rectangle "Process 3: Sync Commit, Startup Hydration & Background Loops" as P3 {
+  component "SePay VietQR Webhook Handler\n(Unthrottled, API Key Verified)" as WH
+  component "ACID DB Txn\n(UNIQUE seat / CHECK cap\n+ Outbox + Persistent Ed25519)" as PGTX
+  component "Outbox Dispatcher (15s loop)" as OUTBOX
+  component "Gmail / Purelymail SMTPS\nIdempotent Mailer" as MAIL
+  component "Reconciler & Hold Sweeper" as REC
+
+  WH -> PGTX
+  PGTX ..> OUTBOX
+  OUTBOX -> MAIL
+  REC -> PGTX : <<reconcile PaymentPending (C15)>>
+}
+
+rectangle "Process 4: Isolated Staff Subdomains (gate.* & organizer.*)" as P4 {
+  component "GateStaff Camera Scanner (gate.*)\n(Offline WebCrypto Ed25519 + Sync)" as GATE
+  component "Central Conflict Detector (C23)" as CONF
+  component "Organizer Center (organizer.*)\n(Create Event, Revenue, T+7, PU Ops)" as ORG
+  GATE -> CONF
+  ORG ..> Z1P : <<load new event / PU ops>>
+}
+
+WR_TOK -down-> Z1P : <<route Zone A/B>>
+WR_TOK -down-> Z2P : <<route Zone C/D>>
+Z1P -down-> WH : <<Order Held -> PaymentPending>>
+Z2P -down-> WH : <<Order Held -> PaymentPending>>
+PGTX ..> Z1P : <<hydrateSoldTickets() on restart>>
+@enduml

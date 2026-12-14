@@ -1,0 +1,24 @@
+@startuml
+!include common/style.puml
+title Order — State Machine Diagram
+
+[*] --> Held : seatsLocked / startHoldTimer(7m)
+
+Held --> PaymentPending : startPayment [max 1 active pending/user]\n/ atomicCAS & extendTimer(+10m)
+Held --> Expired : holdTimeout(7m) / releaseSeats()
+Held --> Expired : customerCancelOrder / releaseSeats()
+
+PaymentPending --> Confirmed : webhookPaid [valid & seats held]\n/ syncCommitDB & issueTickets() & sendGmail()
+PaymentPending --> Expired : paymentTimeout(10m) [not paid] / releaseSeats()
+PaymentPending --> Expired : customerCancelOrder / releaseSeats()
+
+Expired --> Confirmed : lateWebhookPaid [seats still free]\n/ reclaimSeats & issueTickets()
+Expired --> RefundPending : lateWebhookPaid [seats sold out (C13)]\n/ enqueueAutoRefund()
+
+Confirmed --> RefundPending : eventCancelled OR rescheduleRefund(<=7d)\n/ revokeTickets & enqueueBatchRefund()
+RefundPending --> Refunded : refundConfirmed / notifyCustomer()
+
+Expired --> [*]
+Confirmed --> [*]
+Refunded --> [*]
+@enduml

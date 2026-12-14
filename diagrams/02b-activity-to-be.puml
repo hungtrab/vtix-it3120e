@@ -1,0 +1,49 @@
+@startuml
+!include common/style.puml
+title TO-BE Business Process — VTix Flash-Sale (Resilient & Fair)
+
+|Customer|
+start
+:Pass CAPTCHA & enter\nPre-Queue before open;
+
+|Waiting Room|
+:Randomize queue order\n& deduplicate per user;
+:Admit controlled batch\nwith signed 1-time token;
+
+|Sales PU (Zone Grid)|
+:Verify token & 4-ticket limit;
+:Atomic in-memory seat hold\n(7 min TTL, zone-partitioned);
+if (Seat available?) then (no — conflict)
+  :Suggest nearest free seats;
+  |Customer|
+  :Pick another seat;
+  detach
+else (yes)
+endif
+
+|Order & DB|
+:Atomic CAS:\nHeld -> PaymentPending\n(+10 min hold, max 1/user);
+:Generate VietQR / VNPay QR;
+
+|Customer|
+:Scan real QR & pay\nvia bank app;
+
+|PaymentGateway|
+:Deduct money & send\nsigned webhook;
+
+|Order & DB|
+:Idempotent check\n(orderId + gatewayTxnId);
+if (Order still valid\nor seats still free?) then (yes)
+  #DCFCE7:Sync commit Order + Ticket\n(UNIQUE seat / CHECK cap)\n+ Outbox event;
+  :Sign Ed25519 QR ticket;
+  |Customer|
+  :View QR ticket immediately\n("My Tickets" + Email);
+  stop
+else (no — late & sold out)
+  |Order & DB|
+  #FEF9C3:Trigger automatic refund\n& notify customer;
+  |Customer|
+  :Receive automatic refund\n(0 dropped paid orders);
+  stop
+endif
+@enduml

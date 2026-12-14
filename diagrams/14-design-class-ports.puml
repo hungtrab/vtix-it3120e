@@ -1,0 +1,136 @@
+@startuml
+!include common/style.puml
+left to right direction
+skinparam nodesep 12
+skinparam ranksep 35
+title VTix — Portable Design Class Diagram (Ports & Adapters — Language-Agnostic)
+
+package "Application Services (Pure Logic)" {
+  class AuthService {
+    -repo: OrderRepositoryPort
+    -mailer: EmailServicePort
+    +register(email, pwd, name): Session
+    +login(email, pwd): Session
+    +getSession(token): Session
+  }
+
+  class SalesService {
+    -queue: QueueStorePort
+    -grid: SeatGridPort
+    -orders: OrderRepositoryPort
+    +holdSeats(cmd): HoldResponse
+  }
+
+  class PaymentService {
+    -orders: OrderRepositoryPort
+    -gateway: PaymentGatewayPort
+    -signer: TicketSignerPort
+    -bus: EventBusPort
+    +startQrPayment(orderId, userId): QrSession
+    +cancelPendingOrder(orderId, userId): void
+    +handleWebhook(headers, body): void
+    +reconcilePendingOrders(): void
+  }
+
+  class CheckinService {
+    -orders: OrderRepositoryPort
+    -signer: TicketSignerPort
+    +exportZoneSnapshot(eventId, zoneId): Snapshot
+    +verifyOffline(qrPayload, pubKey): Verdict
+    +manualCheckin(ticketId, gateId): Verdict
+    +syncOfflineBatch(gateId, records): Report
+  }
+}
+
+package "Domain Ports (Pure Interfaces)" {
+  interface QueueStorePort {
+    +joinQueue(eventId, userId): QueueEntry
+    +shufflePreQueue(eventId, seed): void
+    +admitNextBatch(eventId, count): Token[]
+    +consumeTokenOnce(jti, userId): boolean
+  }
+
+  interface SeatGridPort {
+    +getZoneMap(eventId): ZoneSnapshot[]
+    +hydrateSoldTickets(tickets): void
+    +atomicHoldSeats(zoneId, userId, seatIds): HoldResult
+    +atomicHoldStanding(zoneId, userId, qty): HoldResult
+    +releaseHold(holdId): void
+  }
+
+  interface OrderRepositoryPort {
+    +createHeldOrder(order, items): void
+    +casTransition(orderId, from, to): boolean
+    +syncCommitPaidAndTickets(orderId, txn, tickets): Result
+    +getEventRevenueReport(eventId): Report
+  }
+
+  interface PaymentGatewayPort {
+    +createQrPayment(orderId, amountVnd, memo): QrSession
+    +verifyWebhook(headers, body): VerifiedWebhook
+    +queryTransaction(orderId): GatewayStatus
+    +refund(gatewayTxnId, amountVnd): RefundResult
+  }
+
+  interface TicketSignerPort {
+    +signTicket(claims): string
+    +verifyTicket(signedPayload, pubKey): Claims
+    +encryptSnapshot(data): Envelope
+  }
+
+  interface EmailServicePort {
+    +sendMail(to, subject, text): DeliveryResult
+  }
+
+  interface EventBusPort {
+    +subscribe(topic, consumer, handler): void
+    +publish(topic, payload): void
+    +dispatchPendingOutbox(): number
+  }
+}
+
+package "Swappable Adapters" {
+  class RedisQueueAdapter
+  class InMemoryQueueAdapter
+  class ZonePartitionedSeatGrid
+  class PostgresOrderRepository
+  class SqliteOrderRepository
+  class VietQRSePayAdapter <<Real Money QR>>
+  class VNPayAdapter <<VNPay IPN>>
+  class FakePaymentAdapter <<Chaos Tests>>
+  class PersistentEd25519Signer
+  class PurelymailGmailSmtpsMailer <<TLS 465>>
+  class OutboxBrokerAdapter <<RabbitMQ/Redis>>
+  class InMemoryOutboxBus
+}
+
+' Application -> Ports
+AuthService --> OrderRepositoryPort
+AuthService --> EmailServicePort
+
+SalesService --> QueueStorePort
+SalesService --> SeatGridPort
+SalesService --> OrderRepositoryPort
+
+PaymentService --> OrderRepositoryPort
+PaymentService --> PaymentGatewayPort
+PaymentService --> TicketSignerPort
+PaymentService --> EventBusPort
+
+CheckinService --> OrderRepositoryPort
+CheckinService --> TicketSignerPort
+
+' Adapters implement Ports
+QueueStorePort <|.. RedisQueueAdapter
+QueueStorePort <|.. InMemoryQueueAdapter
+SeatGridPort <|.. ZonePartitionedSeatGrid
+OrderRepositoryPort <|.. PostgresOrderRepository
+OrderRepositoryPort <|.. SqliteOrderRepository
+PaymentGatewayPort <|.. VietQRSePayAdapter
+PaymentGatewayPort <|.. VNPayAdapter
+PaymentGatewayPort <|.. FakePaymentAdapter
+TicketSignerPort <|.. PersistentEd25519Signer
+EmailServicePort <|.. PurelymailGmailSmtpsMailer
+EventBusPort <|.. OutboxBrokerAdapter
+EventBusPort <|.. InMemoryOutboxBus
+@enduml

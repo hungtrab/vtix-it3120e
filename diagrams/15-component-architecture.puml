@@ -1,0 +1,73 @@
+@startuml
+!include common/style.puml
+left to right direction
+skinparam nodesep 20
+skinparam ranksep 38
+title VTix — Implementation View (Component Diagram — 3 RBAC Subdomains & Nginx)
+
+package "3 Subdomain Web Frontends" {
+  component "Public Customer Web\n(vtix.* — Ticketbox UI,\nVietQR, My Tickets)" as PubUI
+  component "GateStaff Check-in Web\n(gate.* — Camera QR,\nOffline Ed25519, Manual)" as GateUI
+  component "Organizer Center Web\n(organizer.* — Events,\nRevenue, Vouchers, Ops)" as OrgUI
+}
+
+component "Nginx 1.27 Reverse Proxy\n(3 Virtual Hosts, 3-Tier limit_req,\n2s Micro-Cache, 403/404 Isolation)" as Nginx
+
+package "Dual HTTP Gateways (vtix-app)" {
+  component "Public Server (:3000)\n+ App Token-Bucket Limiter\n(0 internal routes)" as PubGW
+  component "Internal RBAC Server (:3001)\n(Argon2id Session + Role Guard:\nGateStaff vs Organizer)" as IntGW
+}
+
+package "Core Services (Service-Based)" {
+  component "AuthService\n(Argon2id + Cookie)" as Auth
+  component "WaitingRoomService" as WR
+  component "Order & PaymentService" as Pay
+  component "Ticket & CheckinService" as Tkt
+  component "ReconcilerWorker" as Rec
+}
+
+package "Hot Sales Path (Space-Based)" {
+  component "SalesPU-1\n(Zone A/B Primary,\nZone C/D Standby)" as PU1
+  component "SalesPU-2\n(Zone C/D Primary,\nZone A/B Standby)" as PU2
+}
+
+package "Persistence & Messaging" {
+  database "SQLite WAL / PostgreSQL 16\n(UNIQUE seat + CHECK cap\n+ Outbox + Persistent Ed25519 Key)" as DB
+  database "QueueStore\n(In-Memory / Redis 7)" as Redis
+  queue "OutboxEventBus\n(Idempotent Consumers)" as Broker
+}
+
+component "PaymentGateway Adapter\n(VietQR/SePay | VNPay | Fake)" as PG
+component "SMTPS Mailer\n(Gmail / Purelymail :465)" as Mail
+
+PubUI --> Nginx : vtix.*
+GateUI --> Nginx : gate.*
+OrgUI --> Nginx : organizer.*
+
+Nginx --> PubGW : :3000 (Public)
+Nginx --> IntGW : :3001 (RBAC)
+
+PubGW --> Auth
+PubGW --> WR
+PubGW --> Pay
+PubGW --> PU1
+PubGW --> PU2
+
+IntGW --> Auth
+IntGW --> Tkt
+IntGW --> Pay
+
+WR --> Redis
+Auth --> DB
+Pay --> DB
+Tkt --> DB
+Rec --> DB
+
+Pay --> PG
+Rec --> PG
+Auth --> Mail
+Pay --> Broker : Transactional Outbox
+Broker --> Mail : Ticket / Refund Email
+Broker --> PU1 : sync sold state
+Broker --> PU2 : sync sold state
+@enduml

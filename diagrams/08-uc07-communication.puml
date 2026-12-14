@@ -1,0 +1,20 @@
+@startuml
+!include common/style.puml
+left to right direction
+title UC07 — Select & Hold Seats (Communication Diagram)
+
+actor Customer as C
+rectangle ":SeatMapScreen" <<boundary>> as UI
+rectangle ":HoldSeatsController" <<control>> as Ctrl
+rectangle ":EligibilityController" <<control>> as Elig
+rectangle ":Zone / Seat" <<entity>> as Inv
+rectangle ":SeatHold" <<entity>> as Hold
+rectangle ":Order" <<entity>> as Ord
+
+C -- UI : 1: submitHold(zoneId, seatIds, token)
+UI -- Ctrl : 1.1: holdSeats(userId, token, zoneId, seatIds)\n1.6: holdConfirmed(orderId, expiresAt)
+Ctrl -- Elig : 1.2: verifyTokenAndLimit(userId, eventId, token, qty)
+Ctrl -- Inv : 1.3b [Seated]: atomicLockSeats(seatIds)\n1.3c [Standing]: atomicDecrementCapacity(qty)\n1.4a [conflict]: findNearestFreeSeats(zoneId, qty)
+Ctrl -- Hold : 1.4b [ok]: <<create>> SeatHold(TTL=7m)
+Ctrl -- Ord : 1.5b [ok]: <<create>> Order(status=Held)
+@enduml

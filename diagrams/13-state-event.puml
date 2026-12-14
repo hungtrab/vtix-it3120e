@@ -1,0 +1,26 @@
+@startuml
+!include common/style.puml
+title Event — State Machine Diagram
+
+[*] --> Draft : createEvent()
+
+Draft --> PendingReview : submitForApproval [zones & prices valid]
+PendingReview --> Draft : adminReject / sendFeedback()
+PendingReview --> Published : adminApprove / lockInitialLayout()
+
+Published --> OnSale : saleOpenTimeReached / loadPUs & hydrateSoldTickets()
+OnSale --> Frozen : reached(T-24h) / cancelPendingTransfers & exportGateSnapshots()
+
+Frozen --> Live : startTimeReached / openGates()
+Live --> Completed : endTimeReached / syncAllOfflineGates()
+Completed --> Settled : reached(T_actual + 7d) / payoutOrganizer(95%)
+
+Published --> Cancelled : organizerCancel
+OnSale --> Cancelled : organizerCancel / triggerBatchRefundSaga()
+Frozen --> Cancelled : organizerCancel / triggerBatchRefundSaga()
+
+OnSale --> OnSale : rescheduleEvent / open7DayRefundWindow & update(T_new)
+
+Settled --> [*]
+Cancelled --> [*]
+@enduml

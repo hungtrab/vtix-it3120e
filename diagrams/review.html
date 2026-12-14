@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VTix — Diagram Review Gallery (18 UML Diagrams)</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #22c55e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { position: sticky; top: 0; z-index: 10; background: rgba(15,23,42,0.95); backdrop-filter: blur(8px); border-bottom: 1px solid #334155; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    header h1 { margin: 0; font-size: 18px; }
+    header .badge { background: #14532d; color: #86efac; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    nav { padding: 12px 24px; background: #111827; border-bottom: 1px solid #1f2937; display: flex; flex-wrap: wrap; gap: 8px; }
+    nav a { color: #cbd5e1; text-decoration: none; font-size: 12px; padding: 4px 10px; border-radius: 6px; background: #1e293b; border: 1px solid #334155; }
+    nav a:hover { border-color: var(--accent); color: #fff; }
+    main { max-width: 1400px; margin: 0 auto; padding: 24px; display: grid; gap: 28px; }
+    section { background: var(--card); border: 1px solid #334155; border-radius: 12px; overflow: hidden; }
+    .card-head { padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+    .card-head h2 { margin: 0; font-size: 15px; }
+    .card-head span { font-size: 12px; color: var(--muted); }
+    .img-wrap { background: #ffffff; padding: 16px; text-align: center; overflow-x: auto; }
+    .img-wrap img { max-width: 100%; height: auto; display: inline-block; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>VTix — UML Diagram Review Gallery</h1>
+    <span class="badge">18 Diagrams · Ready for Review Before Coding</span>
+  </header>
+  <nav>
+    <a href="#d01">01 Use Case</a>
+    <a href="#d02a">02a AS-IS</a>
+    <a href="#d02b">02b TO-BE</a>
+    <a href="#d03">03 Domain Model</a>
+    <a href="#d04">04 Package</a>
+    <a href="#d05">05 UC07 Activity</a>
+    <a href="#d06">06 UC07 ECB</a>
+    <a href="#d07">07 UC07 Sequence</a>
+    <a href="#d08">08 UC07 Comm</a>
+    <a href="#d09">09 UC08 Payment</a>
+    <a href="#d10">10 UC13 Check-in</a>
+    <a href="#d11">11 State Order</a>
+    <a href="#d12">12 State Ticket</a>
+    <a href="#d13">13 State Event</a>
+    <a href="#d14">14 Design Ports</a>
+    <a href="#d15">15 Component</a>
+    <a href="#d16">16 Process</a>
+    <a href="#d17">17 Deployment</a>
+  </nav>
+  <main>
+    <section id="d01"><div class="card-head"><h2>01. System Use Case Diagram</h2><span>diagrams/01-use-case.puml</span></div><div class="img-wrap"><img src="out/01-use-case.png" alt="01 Use Case"></div></section>
+    <section id="d02a"><div class="card-head"><h2>02a. AS-IS Business Process (Observed Ticketbox Failures)</h2><span>diagrams/02a-activity-as-is.puml</span></div><div class="img-wrap"><img src="out/02a-activity-as-is.png" alt="02a AS-IS"></div></section>
+    <section id="d02b"><div class="card-head"><h2>02b. TO-BE Business Process (VTix Flash-Sale)</h2><span>diagrams/02b-activity-to-be.puml</span></div><div class="img-wrap"><img src="out/02b-activity-to-be.png" alt="02b TO-BE"></div></section>
+    <section id="d03"><div class="card-head"><h2>03. Domain Class Diagram (No Types / Methods / FKs)</h2><span>diagrams/03-domain-model.puml</span></div><div class="img-wrap"><img src="out/03-domain-model.png" alt="03 Domain Model"></div></section>
+    <section id="d04"><div class="card-head"><h2>04. Logical View — Package Diagram (Acyclic)</h2><span>diagrams/04-package-overview.puml</span></div><div class="img-wrap"><img src="out/04-package-overview.png" alt="04 Package"></div></section>
+    <section id="d05"><div class="card-head"><h2>05. UC07 — Select &amp; Hold Seats (Activity)</h2><span>diagrams/05-uc07-activity.puml</span></div><div class="img-wrap"><img src="out/05-uc07-activity.png" alt="05 UC07 Activity"></div></section>
+    <section id="d06"><div class="card-head"><h2>06. UC07 — Select &amp; Hold Seats (ECB / VOPC)</h2><span>diagrams/06-uc07-ecb-vopc.puml</span></div><div class="img-wrap"><img src="out/06-uc07-ecb-vopc.png" alt="06 UC07 ECB"></div></section>
+    <section id="d07"><div class="card-head"><h2>07. UC07 — Select &amp; Hold Seats (Sequence B-C-E)</h2><span>diagrams/07-uc07-sequence.puml</span></div><div class="img-wrap"><img src="out/07-uc07-sequence.png" alt="07 UC07 Sequence"></div></section>
+    <section id="d08"><div class="card-head"><h2>08. UC07 — Select &amp; Hold Seats (Communication)</h2><span>diagrams/08-uc07-communication.puml</span></div><div class="img-wrap"><img src="out/08-uc07-communication.png" alt="08 UC07 Comm"></div></section>
+    <section id="d09"><div class="card-head"><h2>09. UC08 — Real QR Payment, Webhook &amp; Late-Callback Recovery</h2><span>diagrams/09-uc08-payment-sequence.puml</span></div><div class="img-wrap"><img src="out/09-uc08-payment-sequence.png" alt="09 UC08 Payment"></div></section>
+    <section id="d10"><div class="card-head"><h2>10. UC13 — Gate QR Check-in (Online &amp; Offline CAP-AP Sync)</h2><span>diagrams/10-uc13-offline-checkin-sequence.puml</span></div><div class="img-wrap"><img src="out/10-uc13-offline-checkin-sequence.png" alt="10 UC13 Check-in"></div></section>
+    <section id="d11"><div class="card-head"><h2>11. Order — State Machine</h2><span>diagrams/11-state-order.puml</span></div><div class="img-wrap"><img src="out/11-state-order.png" alt="11 State Order"></div></section>
+    <section id="d12"><div class="card-head"><h2>12. Ticket — State Machine</h2><span>diagrams/12-state-ticket.puml</span></div><div class="img-wrap"><img src="out/12-state-ticket.png" alt="12 State Ticket"></div></section>
+    <section id="d13"><div class="card-head"><h2>13. Event — State Machine</h2><span>diagrams/13-state-event.puml</span></div><div class="img-wrap"><img src="out/13-state-event.png" alt="13 State Event"></div></section>
+    <section id="d14"><div class="card-head"><h2>14. Portable Design Class Diagram (Ports &amp; Adapters)</h2><span>diagrams/14-design-class-ports.puml</span></div><div class="img-wrap"><img src="out/14-design-class-ports.png" alt="14 Design Ports"></div></section>
+    <section id="d15"><div class="card-head"><h2>15. Implementation View — Component Diagram</h2><span>diagrams/15-component-architecture.puml</span></div><div class="img-wrap"><img src="out/15-component-architecture.png" alt="15 Component"></div></section>
+    <section id="d16"><div class="card-head"><h2>16. Process View — Concurrency, Zone Partitioning &amp; Failover</h2><span>diagrams/16-process-concurrency.puml</span></div><div class="img-wrap"><img src="out/16-process-concurrency.png" alt="16 Process"></div></section>
+    <section id="d17"><div class="card-head"><h2>17. Deployment View — Cloud Production &amp; Venue Offline Edge</h2><span>diagrams/17-deployment-cloud-venue.puml</span></div><div class="img-wrap"><img src="out/17-deployment-cloud-venue.png" alt="17 Deployment"></div></section>
+  </main>
+</body>
+</html>

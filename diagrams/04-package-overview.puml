@@ -1,0 +1,96 @@
+@startuml
+!include common/style.puml
+top to bottom direction
+title VTix — Logical View (Package Diagram — 3 RBAC Subdomains, Acyclic)
+
+package "edge_nginx" <<reverse proxy>> {
+  package "nginx_subdomains_ratelimit"
+}
+
+package "presentation_public (vtix.*)" <<Customer>> {
+  package "public_web_ui"
+  package "public_http_api"
+}
+
+package "presentation_gate (gate.*)" <<GateStaff RBAC>> {
+  package "gate_scanner_ui"
+  package "gate_rbac_api"
+}
+
+package "presentation_organizer (organizer.*)" <<Organizer RBAC>> {
+  package "organizer_center_ui"
+  package "organizer_rbac_api"
+}
+
+package "application" <<layer>> {
+  package "auth_app"
+  package "waiting_room_app"
+  package "sales_app"
+  package "payment_app"
+  package "ticket_app"
+  package "checkin_app"
+}
+
+package "domain" <<core>> {
+  package "model"
+  package "ports"
+}
+
+package "infrastructure" <<adapters>> {
+  package "repo_sqlite_pg"
+  package "queue_mem_redis"
+  package "sales_pu_grid"
+  package "payment_sepay_vnpay"
+  package "crypto_ed25519_argon2"
+  package "mailer_smtps_ratelimit"
+  package "event_bus_outbox"
+}
+
+nginx_subdomains_ratelimit ..> public_http_api
+nginx_subdomains_ratelimit ..> gate_rbac_api
+nginx_subdomains_ratelimit ..> organizer_rbac_api
+
+public_web_ui ..> public_http_api
+gate_scanner_ui ..> gate_rbac_api
+organizer_center_ui ..> organizer_rbac_api
+
+public_http_api ..> auth_app
+public_http_api ..> waiting_room_app
+public_http_api ..> sales_app
+public_http_api ..> payment_app
+public_http_api ..> ticket_app
+
+gate_rbac_api ..> auth_app
+gate_rbac_api ..> checkin_app
+
+organizer_rbac_api ..> auth_app
+organizer_rbac_api ..> payment_app
+organizer_rbac_api ..> ticket_app
+
+auth_app ..> model
+auth_app ..> ports
+waiting_room_app ..> model
+waiting_room_app ..> ports
+sales_app ..> model
+sales_app ..> ports
+payment_app ..> model
+payment_app ..> ports
+ticket_app ..> model
+ticket_app ..> ports
+checkin_app ..> model
+checkin_app ..> ports
+
+repo_sqlite_pg ..|> ports
+queue_mem_redis ..|> ports
+sales_pu_grid ..|> ports
+payment_sepay_vnpay ..|> ports
+crypto_ed25519_argon2 ..|> ports
+mailer_smtps_ratelimit ..|> ports
+event_bus_outbox ..|> ports
+
+note bottom of domain
+  **Zero external dependencies in `domain` (I = 0.00; model Ca=6, ports Ca=13)**
+  3 subdomains (`vtix.*`, `gate.*`, `organizer.*`) isolated at BOTH Nginx & App RBAC.
+  Acyclic DAG — portable to Go / Java / Rust / C++ / Python.
+end note
+@enduml

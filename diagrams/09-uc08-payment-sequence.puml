@@ -1,0 +1,71 @@
+@startuml
+!include common/style.puml
+title UC08 — Real QR Payment, Webhook & Late-Callback Recovery (Sequence)
+
+actor Customer
+participant ":CheckoutScreen\n<<boundary>>" as UI
+participant ":PaymentController\n<<control>>" as PayCtrl
+participant ":Order\n<<entity>>" as Ord
+participant ":PaymentTransaction\n<<entity>>" as Txn
+participant ":Ticket\n<<entity>>" as Tkt
+actor "PaymentGateway\n(VietQR/SePay | VNPay)" as PG
+
+== Phase 1: Initiate Real QR Payment ==
+Customer ->> UI : 1: clickPay(orderId, promoCode)
+activate UI
+UI -> PayCtrl : 1.1: startPayment(orderId, userId, promoCode)
+activate PayCtrl
+PayCtrl -> Ord : 1.2: atomicCAS(Held -> PaymentPending,\nextendTTL=+10m, max1PendingPerUser)
+activate Ord
+Ord --> PayCtrl : casOk
+deactivate Ord
+
+alt already Expired OR user has another PaymentPending
+  PayCtrl --> UI : 1.3a: reject(reason)
+  UI --> Customer : showError(reason)
+else CAS succeeded
+  PayCtrl -> PG : 1.3b: createQrPayment(orderId, amount, memo="VTIX <orderId>")
+  activate PG
+  PG --> PayCtrl : qrImageUrl + payUrl
+  deactivate PG
+  PayCtrl --> UI : 1.4: paymentSession(qrImageUrl, expiresAt)
+  UI --> Customer : displayRealBankQR(amount, countdown)
+end
+deactivate PayCtrl
+deactivate UI
+
+== Phase 2: Async Webhook (Real Bank Transfer / VNPay IPN) ==
+PG ->> PayCtrl : 2: webhook(orderId, gatewayTxnId, amount, signature)
+activate PayCtrl
+PayCtrl -> PayCtrl : 2.1: verifySignature()
+PayCtrl -> Txn : 2.2: insertIdempotent(orderId, gatewayTxnId)
+activate Txn
+Txn --> PayCtrl : isNewTxn
+deactivate Txn
+
+alt duplicate callback (C14)
+  PayCtrl --> PG : 2.3a: 200 OK (ignored)
+else new valid payment
+  alt Order == PaymentPending (normal)
+    PayCtrl -> Ord : 2.3b: syncCommitPaid(UNIQUE seat / CHECK cap)
+    PayCtrl -> Tkt : 2.4b: <<create>> issueSignedEd25519Tickets()
+    PayCtrl --> PG : 200 OK
+  else Order == Expired — late callback (C13)
+    PayCtrl -> Ord : 2.3c: tryReclaimSeatsAndCommit()
+    alt seats still free
+      PayCtrl -> Tkt : 2.4c: <<create>> issueSignedEd25519Tickets()
+    else seats sold to another buyer
+      PayCtrl -> Ord : 2.4d: markRefundPending()
+      PayCtrl -> PG : 2.5d: triggerAutoRefund(gatewayTxnId, amount)
+    end
+    PayCtrl --> PG : 200 OK
+  end
+end
+deactivate PayCtrl
+
+note over PayCtrl, PG
+  **C15 Lost Webhook Safety Net:**
+  Background Reconciler polls PG every 60s for orders stuck in
+  PaymentPending past grace threshold and runs the exact same Phase 2 logic.
+end note
+@enduml

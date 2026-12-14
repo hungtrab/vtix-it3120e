@@ -1,0 +1,86 @@
+@startuml
+!include common/style.puml
+left to right direction
+skinparam nodesep 12
+skinparam ranksep 30
+title VTix — System Use Case Diagram (Synced with Production RBAC)
+
+' Primary Actors (Left)
+actor Guest
+actor Customer
+actor Organizer
+actor GateStaff
+actor PlatformAdmin
+
+Customer -|> Guest
+
+rectangle "VTix Platform (3 Isolated Subdomains)" {
+  package "Discovery & Identity (vtix.*)" {
+    usecase "UC04: Browse & Search Events" as UC04
+    usecase "UC05: View Live Availability" as UC05
+    usecase "UC15: Register & Login\n(Email + Argon2id)" as UC15
+    usecase "UC-I01: Verify Purchase Eligibility" as UCI01
+  }
+
+  package "Sales Core (vtix.*)" {
+    usecase "UC06: Enter Virtual Waiting Room" as UC06
+    usecase "UC07: Select & Hold Seats" as UC07
+    usecase "UC08: Pay via VietQR &\nCancel Pending Order" as UC08
+  }
+
+  package "Tickets (vtix.*)" {
+    usecase "UC09: View & Present QR Ticket" as UC09
+    usecase "UC10: Transfer Ticket\n(Rotate QR v+1)" as UC10
+  }
+
+  package "Organizer Center (organizer.*)" {
+    usecase "UC01: Create & Publish Event" as UC01
+    usecase "UC02: Review & Approve Event" as UC02
+    usecase "UC03: Manage Vouchers & Holds" as UC03
+    usecase "UC12: Cancel/Reschedule & Refund" as UC12
+    usecase "UC14: Revenue, Attendees &\nSettlement (T+7)" as UC14
+  }
+
+  package "Gate Check-in (gate.*)" {
+    usecase "UC13: Scan QR / Manual Check-in\n(Online & Offline Ed25519)" as UC13
+  }
+}
+
+' Secondary Actors (Right)
+actor "CaptchaService" as Captcha
+actor "PaymentGateway\n(VietQR / SePay)" as PG
+actor "EmailService\n(Gmail / Purelymail SMTPS)" as Notify
+actor "BankingSystem" as Bank
+
+' Primary Associations
+Guest -- UC04
+Guest -- UC05
+Guest -- UC15
+
+Customer -- UC06
+Customer -- UC07
+Customer -- UC08
+Customer -- UC09
+Customer -- UC10
+
+Organizer -- UC01
+Organizer -- UC03
+Organizer -- UC12
+Organizer -- UC14
+
+PlatformAdmin -- UC02
+GateStaff -- UC13
+
+' Include Relationships
+UC07 ..> UCI01 : <<include>>
+UC08 ..> UCI01 : <<include>>
+
+' Secondary Associations
+UC06 -- Captcha
+UC15 -- Notify
+UC08 -- PG
+UC08 -- Notify
+UC12 -- PG
+UC12 -- Notify
+UC14 -- Bank
+@enduml

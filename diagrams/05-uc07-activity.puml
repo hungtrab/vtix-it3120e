@@ -1,0 +1,48 @@
+@startuml
+!include common/style.puml
+title UC07 — Select & Hold Seats (Activity Diagram)
+
+|Customer|
+start
+:Open event seat map\nwith admission token;
+
+|VTix Sales PU|
+:Verify signed admission token\n& one-time jti (UC-I01);
+if (Token valid?) then ([no])
+  :Redirect to Waiting Room;
+  stop
+else ([yes])
+  :Load live zone/seat availability\nfrom Zone PU memory;
+endif
+
+|Customer|
+:Choose Zone and\nSeats (or GA Quantity);
+:Click "Hold Seats";
+
+|VTix Sales PU|
+:Check purchase limit\n(held + bought + requested <= 4);
+if (Within limit?) then ([no])
+  :Reject ("Max 4 tickets/user");
+  stop
+else ([yes])
+endif
+
+if (Zone kind?) then ([Seated])
+  :Atomic lock requested Seat IDs\non owning Zone PU;
+else ([Standing GA])
+  :Atomic decrement remaining\ncapacity counter on Zone PU;
+endif
+
+if (Hold succeeded?) then ([no — race conflict])
+  :Find nearest available seats\nin same zone;
+  |Customer|
+  :Show conflict & suggestions;
+  stop
+else ([yes])
+  :Create SeatHold (TTL = 7 min)\n& Order [Held];
+  :Replicate SeatHold to Standby PU;
+  |Customer|
+  :Display hold countdown (7:00)\n& proceed to UC08 Checkout;
+  stop
+endif
+@enduml

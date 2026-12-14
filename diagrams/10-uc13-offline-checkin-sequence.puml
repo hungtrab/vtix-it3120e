@@ -1,0 +1,54 @@
+@startuml
+!include common/style.puml
+title UC13 — Gate QR & Manual Check-in (gate.* Subdomain — Online & Offline CAP-AP)
+
+actor GateStaff
+participant ":GateScannerWebApp\n(gate.*) <<boundary>>" as App
+participant ":CheckinController\n<<control>>" as Ctrl
+participant ":Ticket\n<<entity>>" as Tkt
+participant ":CheckinRecord\n<<entity>>" as Rec
+
+== Step 1: GateStaff Argon2id Login & Pre-Event Snapshot (T-24h) ==
+GateStaff ->> App : 1: login(email, password) [role == GateStaff]
+App -> Ctrl : 1.1: downloadZoneSnapshot(eventId, zoneId)
+activate Ctrl
+Ctrl -> Tkt : 1.2: fetchFrozenTickets(eventId, zoneId)
+Ctrl --> App : encryptedSnapshot(AES-256) + persistentPubKey(Ed25519)
+deactivate Ctrl
+
+== Step 2: At Gate — Camera QR Scan (Offline Mode) or Manual Ticket ID ==
+GateStaff ->> App : 2: scanCameraQR(qrPayload) [offlineMode == true]
+activate App
+App -> App : 2.1: verifyEd25519Signature(qrPayload, publicKey)
+
+alt invalid signature (C24 fake QR)
+  App --> GateStaff : RED: "Fake / Tampered QR"
+else valid signature
+  App -> App : 2.2: checkLocalSnapshot(ticketId, qrVersion, zoneId)
+  alt wrong event/zone OR old qrVersion (C20) OR already scanned locally
+    App --> GateStaff : RED: "Invalid / Already Used"
+  else valid in local snapshot
+    App -> App : 2.3: markLocalCheckedIn(ticketId, offlineFlag=true)
+    App --> GateStaff : GREEN: "Admit Guest (Offline)"
+  end
+end
+deactivate App
+
+== Step 3: Network Restores — Batch Sync & Conflict Alert (C23) ==
+App ->> Ctrl : 3: syncOfflineBatch(gateId, records[])
+activate Ctrl
+loop for each offline CheckinRecord
+  Ctrl -> Rec : 3.1: upsertCheckin(ticketId, gateId, scannedAt)
+  activate Rec
+  Rec --> Ctrl : existingRecord?
+  deactivate Rec
+  alt already scanned at another offline gate (C23)
+    Ctrl -> Rec : 3.2: flagDuplicateConflict(ticketId, gateA, gateB)
+    Ctrl -->> App : alertSecurity("Duplicate offline scan!", ticketId)
+  else first scan
+    Ctrl -> Tkt : 3.3: markCheckedIn(ticketId)
+  end
+end
+Ctrl --> App : syncAck(syncedCount, conflicts[])
+deactivate Ctrl
+@enduml

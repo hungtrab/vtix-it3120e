@@ -1,0 +1,41 @@
+@startuml
+!include common/style.puml
+title AS-IS Business Process — Concert Flash-Sale (Observed Failures)
+
+|Customer|
+start
+:Open event page\nat sale open time;
+
+|Legacy Web & DB|
+:155,000 concurrent requests\nhit single DB directly;
+if (Server alive?) then ([no — overload])
+  #FEE2E2:Crash in 1 second\n(502 / Timeout);
+  |Customer|
+  :Retry repeatedly\n(amplifies spike);
+  stop
+else ([yes])
+  :Query & lock seats in DB;
+  :Create order with\nshort unextended TTL;
+endif
+
+|Customer|
+:Scan QR & pay\non payment app;
+
+|PaymentGateway|
+:Deduct customer money;
+:Send webhook callback\n(delayed during peak);
+
+|Legacy Web & DB|
+if (Callback arrived\nbefore TTL?) then ([yes])
+  :Issue ticket;
+  |Customer|
+  :Receive ticket;
+  stop
+else ([no — TTL expired])
+  #FEE2E2:Seat already released\nto another buyer!;
+  #FEE2E2:Send "Sold Out" email\n(money stuck for hours);
+  |Customer|
+  :Manual support ticket\n& wait for refund;
+  stop
+endif
+@enduml
