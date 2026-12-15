@@ -28,7 +28,7 @@ VTix is an event ticketing platform engineered to prevent the three recurring fa
 |---|---|
 | `docs/` | English specifications: [Glossary](docs/glossary.md), [Use Cases](docs/use-cases.md), [Business Rules](docs/business-rules.md), [NFRs](docs/nfr.md), [Edge Cases (C01–C31)](docs/edge-cases.md), [Traceability Matrix](docs/traceability.md), and [Architecture / ADRs](docs/architecture/adrs.md) |
 | `diagrams/` | 18 synchronized PlantUML 4+1 & UML behavioral diagrams (`*.puml` + rendered `out/*.png` + `review.html`) |
-| `report/` | 25-page basic LaTeX academic report ([VTix_Report.tex](report/VTix_Report.tex) → [VTix_Report.pdf](report/build/VTix_Report.pdf)) & 17-slide HUST Beamer deck ([VTix_Slides.pdf](report/slides/VTix_Slides.pdf)) |
+| `report/` | 26-page basic LaTeX academic report ([VTix_Report.tex](report/VTix_Report.tex) → [VTix_Report.pdf](report/build/VTix_Report.pdf)) & 17-slide HUST Beamer deck ([VTix_Slides.pdf](report/slides/VTix_Slides.pdf)) |
 | `app/` | Primary full-stack **Node.js v22** application (7-port hexagonal core, SQLite WAL, Argon2id, bilingual `EN \| VI` UIs, Nginx + Docker Compose, 26 automated tests, load tests) |
 | `app-cpp/` | **C++20** hexagonal core reference port (7 pure virtual Port interfaces, OpenSSL EVP Ed25519, 32-thread benchmark, ASan/UBSan clean; `Makefile` + `CMakeLists.txt`) |
 | `PLAN.md`, `PROGRESS.md`, `DEPLOY.md` | Project plan, milestone checklist/work log, and local / SePay / cloud deployment guide |

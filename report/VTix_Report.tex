@@ -142,8 +142,26 @@ Following IT3120E conceptual modeling guidelines, Figure~\ref{fig:domain} omits 
 
 \section{Functional Requirements}
 
-\subsection{System Use Case Diagram and Catalog}
-Figure~\ref{fig:usecase} decomposes VTix across its three isolated subdomains with primary human actors on the left and external secondary systems (\code{CaptchaService}, \code{PaymentGateway}, \code{EmailService}, \code{BankingSystem}) on the right.
+\subsection{Functional Decomposition (Package Overview) and Use Case Diagram}
+Following the functional decomposition structure, VTix groups all 14 active Use Cases and \code{UC-I01} into five functional packages aligned with its three isolated subdomains (Table~\ref{tab:funcpkg}). The standalone logical package dependency diagram appears in Figure~\ref{fig:pkg}. Figure~\ref{fig:usecase} maps these packages to primary human actors on the left and external systems (\code{CaptchaService}, \code{PaymentGateway}, \code{EmailService}, \code{BankingSystem}) on the right.
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Functional Package Decomposition (Section 3.1.1).}
+  \label{tab:funcpkg}
+  \begin{tabularx}{\textwidth}{@{}p{0.23\textwidth} p{0.15\textwidth} p{0.20\textwidth} L@{}}
+    \toprule
+    \textbf{Functional Package} & \textbf{Subdomain} & \textbf{Use Cases} & \textbf{Core Responsibility} \\
+    \midrule
+    Discovery and Identity & \code{vtix.*} & \code{UC04}, \code{UC05}, \code{UC15}, \code{UC-I01} & Event catalog search, live seat availability, Argon2id registration/login, and purchase eligibility checks. \\
+    Sales Core & \code{vtix.*} & \code{UC06}, \code{UC07}, \code{UC08} & Virtual waiting room, atomic seat and standing GA holds, VietQR/SePay checkout, and order cancellation. \\
+    Tickets & \code{vtix.*} & \code{UC09}, \code{UC10} & Dynamic SVG QR presentation and secure peer to peer transfer with QR version rotation. \\
+    Organizer Center & \code{organizer.*} & \code{UC01}, \code{UC02}, \code{UC03}, \code{UC12}, \code{UC14} & Event publishing and review, vouchers, cancellations/reschedules, revenue reports, and T+7 settlements. \\
+    Gate Check In & \code{gate.*} & \code{UC13} & Online and offline Ed25519 QR camera scanning, manual check in, and cross gate duplicate sync alerts. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 \begin{figure}[H]
   \centering
@@ -439,8 +457,14 @@ Following IT3120E Lecture \code{l05} (Richards and Ford), Table~\ref{tab:styles}
   \end{tabularx}
 \end{table}
 
-\section{Design Patterns, Coupling Metrics, and Portable Class Blueprint}
-VTix applies six standard patterns: \textbf{Hexagonal Ports and Adapters} (7 pure interfaces in \code{domain/ports.js}), \textbf{Repository Pattern} (\code{SqliteOrderRepository} and \code{PostgresOrderRepository}), \textbf{Strategy/Adapter Pattern} (swappable payment and SMTPS mailers), \textbf{State Machine Pattern} (explicit transition tables and CAS), \textbf{Transactional Outbox with Idempotent Consumers}, and \textbf{ECB (Entity Control Boundary)}. Table~\ref{tab:metrics} reports Robert C.\ Martin package coupling metrics counted directly from Figure~\ref{fig:pkg}; cyclic dependencies equal \textbf{0}.
+\section{Design Techniques, Patterns, and Coupling Metrics}
+VTix applies standard object oriented and architectural design patterns organized across the three technical tiers required by the design specification:
+\begin{itemize}
+  \item \textbf{Interface and Presentation Layer Patterns:} Strict \textbf{ECB (Entity Control Boundary)} separation prohibits browser screens from accessing domain entities directly and isolates three distinct web portals (\code{vtix.*}, \code{gate.*}, \code{organizer.*}). Each portal keeps view rendering separated from HTTP API clients and uses a lightweight client side dictionary (\code{localStorage}) for instant English and Vietnamese switching.
+  \item \textbf{Web Service and Integration Patterns:} \textbf{Hexagonal Ports and Adapters} defines 7 pure interface contracts (\code{domain/ports.js}) so HTTP handlers and application services remain independent of external SDKs. The \textbf{Strategy and Adapter Pattern} allows switching payment rails (\code{VietQRSePayAdapter}, \code{VNPayAdapter}, \code{FakePaymentAdapter}) and SMTPS mailers (\code{PurelymailGmailSmtpsMailer}) through configuration. The \textbf{Transactional Outbox and Idempotent Consumer Pattern} (\code{ADR-004}) prevents dual write failures between ticket issuance and asynchronous notifications or refund Sagas.
+  \item \textbf{Persistence Layer Patterns (Persistent Entities):} The \textbf{Repository Pattern} (\code{OrderRepositoryPort}) encapsulates relational storage behind domain operations, allowing local \code{SqliteOrderRepository} and cloud \code{PostgresOrderRepository} to swap cleanly. The \textbf{State Machine Pattern} enforces legal lifecycle transitions for \code{Order}, \code{Ticket}, \code{Event}, and \code{QueueEntry} using explicit transition tables, atomic Compare and Swap (\code{CAS}) updates, and relational \code{UNIQUE} and \code{CHECK} constraints.
+\end{itemize}
+Table~\ref{tab:metrics} reports Robert C.\ Martin package coupling metrics counted directly from Figure~\ref{fig:pkg}; cyclic dependencies equal \textbf{0}.
 
 \begin{table}[H]
   \centering
