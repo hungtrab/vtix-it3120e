@@ -1,6 +1,6 @@
 @startuml
 !include common/style.puml
-left to right direction
+top to bottom direction
 title UC07 — Select & Hold Seats (Communication Diagram)
 
 actor Customer as C

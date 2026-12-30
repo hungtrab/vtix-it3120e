@@ -28,7 +28,7 @@ VTix is an event ticketing platform engineered to prevent the three recurring fa
 |---|---|
 | `docs/` | English specifications: [Glossary](docs/glossary.md), [Use Cases](docs/use-cases.md), [Business Rules](docs/business-rules.md), [NFRs](docs/nfr.md), [Edge Cases (C01–C31)](docs/edge-cases.md), [Traceability Matrix](docs/traceability.md), and [Architecture / ADRs](docs/architecture/adrs.md) |
 | `diagrams/` | 18 synchronized PlantUML 4+1 & UML behavioral diagrams (`*.puml` + rendered `out/*.png` + `review.html`) |
-| `report/` | 26-page basic LaTeX academic report ([VTix_Report.tex](report/VTix_Report.tex) → [VTix_Report.pdf](report/build/VTix_Report.pdf)) & 17-slide HUST Beamer deck ([VTix_Slides.pdf](report/slides/VTix_Slides.pdf)) |
+| `report/` | 30-page basic LaTeX academic report ([VTix_Report.tex](report/VTix_Report.tex) → [VTix_Report.pdf](report/build/VTix_Report.pdf)) & 17-slide HUST Beamer deck ([VTix_Slides.pdf](report/slides/VTix_Slides.pdf)) |
 | `app/` | Primary full-stack **Node.js v22** application (7-port hexagonal core, SQLite WAL, Argon2id, bilingual `EN \| VI` UIs, Nginx + Docker Compose, 26 automated tests, load tests) |
 | `app-cpp/` | **C++20** hexagonal core reference port (7 pure virtual Port interfaces, OpenSSL EVP Ed25519, 32-thread benchmark, ASan/UBSan clean; `Makefile` + `CMakeLists.txt`) |
 | `PLAN.md`, `PROGRESS.md`, `DEPLOY.md` | Project plan, milestone checklist/work log, and local / SePay / cloud deployment guide |
@@ -89,13 +89,13 @@ cd app && docker compose up -d --build
 | Live HTTP Swarm | `node app/simulate_users.js` | **2,174 req/s** (`0` oversell, `429` rate limit verified) |
 | C++20 32-Thread Benchmark | `make -C app-cpp bench` | **12.47 ms total** (2,000 buyers / 100 seats), `p50=0.099 ms`, `p95=0.435 ms`, **`oversell=0`** |
 | C++20 Memory & UB Safety | `make -C app-cpp asan` | **8 / 8 PASS** + 16-thread load test (**0 leaks, 0 UB**) |
-| Live Real-Money VietQR + SePay | Tailscale Funnel HTTPS webhook | Real `2,000 VND` transfer → automatic ticket issuance & Gmail SMTPS delivery |
+| Live Real Bank Transfer (VietQR + SePay) | Tailscale Funnel HTTPS webhook | Real bank transfer via VietQR → automatic ticket issuance & Gmail SMTPS delivery |
 
 ---
 
 ## Team (5 Members)
 
-- **Member A (Lead):** `UC06`, `UC07` (full analysis suite), `UC-I01`, Glossary, Architecture Style Matrix, `ADR-001`–`003`, Component & Process views, Sales PU core & report integration.
+- **Member A:** `UC06`, `UC07` (full analysis suite), `UC-I01`, Glossary, Architecture Style Matrix, `ADR-001`–`003`, Component & Process views, Sales PU core & report integration.
 - **Member B:** `UC04`, `UC05`, `UC09`, `UC15`, Business Modeling (Org structure, AS-IS/TO-BE, Domain Model), NFRs, `ADR-007` (storage & sizing), public customer web UI.
 - **Member C:** `UC08` (payment recovery sequence), `UC10`, `Order` state machine, `ADR-004`/`005`, payment adapters & `Reconciler`.
 - **Member D:** `UC01`–`UC03`, `Event` state machine, Deployment view, Design Patterns & Coupling Metrics, Organizer center & Docker/Nginx ops.

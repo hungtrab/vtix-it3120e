@@ -38,26 +38,27 @@
 \begin{titlepage}
   \centering
   {\large\bfseries HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY}\\
-  {\normalsize School of Information and Communication Technology (SoICT)}\\[1.4cm]
+  {\normalsize School of Information and Communications Technology (SoICT)}\\[0.6cm]
+  \includegraphics[height=2.6cm]{images/hust-logo.png}\\[0.8cm]
 
   \rule{\textwidth}{0.8pt}\\[0.5cm]
   {\LARGE\bfseries VTix: High Concurrency Event Ticketing Platform}\\[0.3cm]
   {\large IT3120E System Analysis and Design Group Project Report}\\[0.3cm]
-  \rule{\textwidth}{0.8pt}\\[1.0cm]
+  \rule{\textwidth}{0.8pt}\\[0.9cm]
 
   \begin{tabular}{@{}ll@{}}
     \textbf{Course:} & IT3120E System Analysis and Design \\
     \textbf{Instructor:} & Dr.\ Nguyen Huu Duc \\
-    \textbf{Team (5 Members):} & Member A (Lead), Member B, Member C, Member D, Member E \\
+    \textbf{Team (5 Members):} & Member A, Member B, Member C, Member D, Member E \\
     \textbf{Date:} & December 2026 \\
   \end{tabular}
 
-  \vspace{1.0cm}
+  \vspace{0.9cm}
   \begin{flushleft}
     {\normalsize\bfseries Executive Summary}\\[0.2cm]
     Major concert ticket launches in Vietnam often fail under sudden traffic spikes. Websites go down within seconds, delayed bank webhooks leave paying buyers without tickets, and stadium WiFi congestion stalls gate check in. \textbf{VTix} addresses these failures with a hybrid architecture combining a stateless virtual waiting room, zone partitioned in memory Sales Processing Units (PUs) for atomic seat holds, synchronous ACID payment confirmation with automatic refund recovery for late callbacks, and three isolated role based subdomains (\code{vtix.*}, \code{gate.*}, \code{organizer.*}) including offline Ed25519 QR verification.
 
-    The design is documented through 18 synchronized UML diagrams and 7 Architecture Decision Records, and verified through a primary Node.js v22 implementation (7 hexagonal ports, bilingual English and Vietnamese web portals, 26 passing automated tests, a 2,000 buyer flash sale benchmark with 0 oversells, a 2,174 req/s live HTTP swarm, and a real 2,000 VND VietQR/SePay bank transfer) together with a runnable C++20 core port (\code{app-cpp/}) using OpenSSL Ed25519 and 32 OS threads.
+    The design is documented through 18 synchronized UML diagrams and 7 Architecture Decision Records, and verified through a primary Node.js v22 implementation (7 hexagonal ports, bilingual English and Vietnamese web portals, 26 passing automated tests, a 2,000 buyer flash sale benchmark with 0 oversells, a 2,174 req/s live HTTP swarm, and live real bank transfer payments via VietQR and SePay) together with a runnable C++20 core port (\code{app-cpp/}) using OpenSSL Ed25519 and 32 OS threads.
   \end{flushleft}
 
   \vfill
@@ -113,14 +114,14 @@ Figure~\ref{fig:asis} shows why a conventional single database ticketing site co
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.92\textwidth,height=0.39\textheight,keepaspectratio]{../diagrams/out/02a-activity-as-is.png}
+  \includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{../diagrams/out/02a-activity-as-is.png}
   \caption{Current flash sale process showing database collapse and delayed callback failures.}
   \label{fig:asis}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.94\textwidth,height=0.42\textheight,keepaspectratio]{../diagrams/out/02b-activity-to-be.png}
+  \includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{../diagrams/out/02b-activity-to-be.png}
   \caption{Proposed VTix flash sale process with waiting room, zone PUs, CAS extension, and refund recovery.}
   \label{fig:tobe}
 \end{figure}
@@ -130,7 +131,7 @@ Following IT3120E conceptual modeling guidelines, Figure~\ref{fig:domain} omits 
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth,height=0.68\textheight,keepaspectratio]{../diagrams/out/03-domain-model.png}
+  \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{../diagrams/out/03-domain-model.png}
   \caption{VTix Conceptual Domain Class Diagram (15 conceptual entities).}
   \label{fig:domain}
 \end{figure}
@@ -165,7 +166,7 @@ Following the functional decomposition structure, VTix groups all 14 active Use 
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.88\textwidth,height=0.58\textheight,keepaspectratio]{../diagrams/out/01-use-case.png}
+  \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{../diagrams/out/01-use-case.png}
   \caption{VTix System Use Case Diagram (14 active UCs and 1 included UC across 3 subdomains).}
   \label{fig:usecase}
 \end{figure}
@@ -413,28 +414,28 @@ Following IT3120E Lecture \code{l05} (Richards and Ford), Table~\ref{tab:styles}
 \subsection{4+1 Architectural Views}
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.96\textwidth,height=0.33\textheight,keepaspectratio]{../diagrams/out/04-package-overview.png}
+  \includegraphics[width=\textwidth]{../diagrams/out/04-package-overview.png}
   \caption{Logical View: Acyclic Package Diagram isolating \code{vtix.*}, \code{gate.*}, and \code{organizer.*}.}
   \label{fig:pkg}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.96\textwidth,height=0.33\textheight,keepaspectratio]{../diagrams/out/15-component-architecture.png}
+  \includegraphics[width=\textwidth]{../diagrams/out/15-component-architecture.png}
   \caption{Implementation View: Component Diagram with Nginx 3 subdomain routing and Port interfaces.}
   \label{fig:comp}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.96\textwidth,height=0.34\textheight,keepaspectratio]{../diagrams/out/16-process-concurrency.png}
+  \includegraphics[width=\textwidth]{../diagrams/out/16-process-concurrency.png}
   \caption{Process View: Zone PU mirroring, synchronous DB commit plus Outbox, Reconciler, and offline gate sync.}
   \label{fig:proc}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.94\textwidth,height=0.38\textheight,keepaspectratio]{../diagrams/out/17-deployment-cloud-venue.png}
+  \includegraphics[width=\textwidth,height=0.55\textheight,keepaspectratio]{../diagrams/out/17-deployment-cloud-venue.png}
   \caption{Deployment View: Live Homecoming Docker Compose stack and OCI/GCP elastic production target.}
   \label{fig:deploy}
 \end{figure}
@@ -462,7 +463,7 @@ VTix applies standard object oriented and architectural design patterns organize
 \begin{itemize}
   \item \textbf{Interface and Presentation Layer Patterns:} Strict \textbf{ECB (Entity Control Boundary)} separation prohibits browser screens from accessing domain entities directly and isolates three distinct web portals (\code{vtix.*}, \code{gate.*}, \code{organizer.*}). Each portal keeps view rendering separated from HTTP API clients and uses a lightweight client side dictionary (\code{localStorage}) for instant English and Vietnamese switching.
   \item \textbf{Web Service and Integration Patterns:} \textbf{Hexagonal Ports and Adapters} defines 7 pure interface contracts (\code{domain/ports.js}) so HTTP handlers and application services remain independent of external SDKs. The \textbf{Strategy and Adapter Pattern} allows switching payment rails (\code{VietQRSePayAdapter}, \code{VNPayAdapter}, \code{FakePaymentAdapter}) and SMTPS mailers (\code{PurelymailGmailSmtpsMailer}) through configuration. The \textbf{Transactional Outbox and Idempotent Consumer Pattern} (\code{ADR-004}) prevents dual write failures between ticket issuance and asynchronous notifications or refund Sagas.
-  \item \textbf{Persistence Layer Patterns (Persistent Entities):} The \textbf{Repository Pattern} (\code{OrderRepositoryPort}) encapsulates relational storage behind domain operations, allowing local \code{SqliteOrderRepository} and cloud \code{PostgresOrderRepository} to swap cleanly. The \textbf{State Machine Pattern} enforces legal lifecycle transitions for \code{Order}, \code{Ticket}, \code{Event}, and \code{QueueEntry} using explicit transition tables, atomic Compare and Swap (\code{CAS}) updates, and relational \code{UNIQUE} and \code{CHECK} constraints.
+  \item \textbf{Persistence Layer Patterns (Persistent Entities):} The \textbf{Repository Pattern} encapsulates relational storage behind \code{OrderRepositoryPort}, allowing local \code{SqliteOrderRepository} and cloud \code{PostgresOrderRepository} to swap cleanly. The \textbf{State Machine Pattern} enforces legal lifecycle transitions for \code{Order}, \code{Ticket}, \code{Event}, and \code{QueueEntry} using explicit transition tables, atomic Compare and Swap (\code{CAS}) updates, and relational \code{UNIQUE} and \code{CHECK} constraints.
 \end{itemize}
 Table~\ref{tab:metrics} reports Robert C.\ Martin package coupling metrics counted directly from Figure~\ref{fig:pkg}; cyclic dependencies equal \textbf{0}.
 
@@ -489,7 +490,7 @@ Table~\ref{tab:metrics} reports Robert C.\ Martin package coupling metrics count
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth,height=0.55\textheight,keepaspectratio]{../diagrams/out/14-design-class-ports.png}
+  \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{../diagrams/out/14-design-class-ports.png}
   \caption{Portable Design Class Diagram showing all 7 Domain Ports and swappable adapters.}
   \label{fig:ports}
 \end{figure}
@@ -501,28 +502,28 @@ Figures~\ref{fig:uc07act} to~\ref{fig:uc07comm} provide the complete analysis ar
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.88\textwidth,height=0.40\textheight,keepaspectratio]{../diagrams/out/05-uc07-activity.png}
+  \includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{../diagrams/out/05-uc07-activity.png}
   \caption{UC07 Activity Diagram (seated lock, standing GA counter, and conflict suggestions).}
   \label{fig:uc07act}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.90\textwidth,height=0.40\textheight,keepaspectratio]{../diagrams/out/06-uc07-ecb-vopc.png}
+  \includegraphics[width=\textwidth,height=0.58\textheight,keepaspectratio]{../diagrams/out/06-uc07-ecb-vopc.png}
   \caption{UC07 Analysis Class (ECB / VOPC) Diagram enforcing Boundary, Control, and Entity separation.}
   \label{fig:uc07ecb}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.94\textwidth,height=0.42\textheight,keepaspectratio]{../diagrams/out/07-uc07-sequence.png}
+  \includegraphics[width=\textwidth,height=0.58\textheight,keepaspectratio]{../diagrams/out/07-uc07-sequence.png}
   \caption{UC07 Sequence Diagram with numbered messages and alt fragments.}
   \label{fig:uc07seq}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.90\textwidth,height=0.38\textheight,keepaspectratio]{../diagrams/out/08-uc07-communication.png}
+  \includegraphics[width=\textwidth,height=0.52\textheight,keepaspectratio]{../diagrams/out/08-uc07-communication.png}
   \caption{UC07 Communication Diagram mirroring the sequence numbering.}
   \label{fig:uc07comm}
 \end{figure}
@@ -530,14 +531,14 @@ Figures~\ref{fig:uc07act} to~\ref{fig:uc07comm} provide the complete analysis ar
 \subsection{Payment Recovery (UC08) and Offline Gate Check In (UC13)}
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.94\textwidth,height=0.42\textheight,keepaspectratio]{../diagrams/out/09-uc08-payment-sequence.png}
+  \includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{../diagrams/out/09-uc08-payment-sequence.png}
   \caption{UC08 Sequence Diagram: VietQR checkout, CAS extension, late callback recovery (C13), and Reconciler (C15).}
   \label{fig:uc08seq}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.94\textwidth,height=0.42\textheight,keepaspectratio]{../diagrams/out/10-uc13-offline-checkin-sequence.png}
+  \includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{../diagrams/out/10-uc13-offline-checkin-sequence.png}
   \caption{UC13 Sequence Diagram: Isolated \code{gate.*} offline Ed25519 verification and C23 conflict sync.}
   \label{fig:uc13seq}
 \end{figure}
@@ -545,19 +546,19 @@ Figures~\ref{fig:uc07act} to~\ref{fig:uc07comm} provide the complete analysis ar
 \subsection{Entity Lifecycle State Machines}
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.88\textwidth,height=0.27\textheight,keepaspectratio]{../diagrams/out/11-state-order.png}
+  \includegraphics[width=\textwidth,height=0.56\textheight,keepaspectratio]{../diagrams/out/11-state-order.png}
   \caption{Order State Machine Diagram.}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.88\textwidth,height=0.27\textheight,keepaspectratio]{../diagrams/out/12-state-ticket.png}
+  \includegraphics[width=\textwidth,height=0.46\textheight,keepaspectratio]{../diagrams/out/12-state-ticket.png}
   \caption{Ticket State Machine Diagram (transfer QR rotation and 24 hour freeze).}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.88\textwidth,height=0.27\textheight,keepaspectratio]{../diagrams/out/13-state-event.png}
+  \includegraphics[width=\textwidth,height=0.66\textheight,keepaspectratio]{../diagrams/out/13-state-event.png}
   \caption{Event State Machine Diagram (reschedule and T+7 settlement).}
 \end{figure}
 
@@ -610,7 +611,7 @@ Running \code{node {-}{-}test app/test/*.test.js} executes \textbf{26 automated 
 In parallel, \code{make -C app-cpp test asan} passes all \textbf{8/8 C++20 core test suites} (covering \code{C01} to \code{C30}, real OpenSSL Ed25519, and VietQR/SePay parsing) with 0 memory leaks and 0 undefined behavior.
 
 \section{Flash Sale Load Test and HTTP Swarm Results}
-Three stress scripts validate concurrency under in process Node.js load, live HTTP socket load, and 32 thread native C++20 load (Table~\ref{tab:bench}). In addition, a live real money \textbf{2,000 VND} VietQR transfer over Tailscale Funnel HTTPS triggered the SePay webhook, issued ticket \code{TKT-67AD51EA33}, and delivered the confirmation email via Gmail SMTPS.
+Three stress scripts validate concurrency under in process Node.js load, live HTTP socket load, and 32 thread native C++20 load (Table~\ref{tab:bench}). In addition, a live real bank transfer via VietQR over Tailscale Funnel HTTPS triggered the SePay webhook, issued an Ed25519 signed ticket automatically, and delivered the confirmation email via Gmail SMTPS.
 
 \begin{table}[H]
   \centering
