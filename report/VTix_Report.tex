@@ -33,39 +33,38 @@
 \begin{document}
 
 % ============================================================================
-% TITLE PAGE & EXECUTIVE SUMMARY
+% TITLE PAGE
 % ============================================================================
 \begin{titlepage}
   \centering
-  {\large\bfseries HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY}\\
-  {\normalsize School of Information and Communications Technology (SoICT)}\\[0.6cm]
-  \includegraphics[height=2.6cm]{images/hust-logo.png}\\[0.8cm]
+  \vspace*{0.6cm}
+  {\large\bfseries HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY}\\[0.2cm]
+  {\normalsize School of Information and Communications Technology (SoICT)}\\[1.2cm]
+  \includegraphics[height=3.0cm]{images/hust-logo.png}\\[1.6cm]
 
-  \rule{\textwidth}{0.8pt}\\[0.5cm]
-  {\LARGE\bfseries VTix: High Concurrency Event Ticketing Platform}\\[0.3cm]
-  {\large IT3120E System Analysis and Design Group Project Report}\\[0.3cm]
-  \rule{\textwidth}{0.8pt}\\[0.9cm]
+  \rule{\textwidth}{0.8pt}\\[0.6cm]
+  {\LARGE\bfseries VTix: High Concurrency Event Ticketing Platform}\\[0.35cm]
+  {\large IT3120E System Analysis and Design Group Project Report}\\[0.45cm]
+  \rule{\textwidth}{0.8pt}\\[1.8cm]
 
   \begin{tabular}{@{}ll@{}}
-    \textbf{Course:} & IT3120E System Analysis and Design \\
-    \textbf{Instructor:} & Dr.\ Nguyen Huu Duc \\
-    \textbf{Team (5 Members):} & Member A, Member B, Member C, Member D, Member E \\
+    \textbf{Course:} & IT3120E System Analysis and Design \\[0.2cm]
+    \textbf{Instructor:} & Dr.\ Nguyen Huu Duc \\[0.2cm]
+    \textbf{Team (5 Members):} & Member A, Member B, Member C, Member D, Member E \\[0.2cm]
     \textbf{Date:} & December 2026 \\
   \end{tabular}
 
-  \vspace{0.9cm}
-  \begin{flushleft}
-    {\normalsize\bfseries Executive Summary}\\[0.2cm]
-    Major concert ticket launches in Vietnam often fail under sudden traffic spikes. Websites go down within seconds, delayed bank webhooks leave paying buyers without tickets, and stadium WiFi congestion stalls gate check in. \textbf{VTix} addresses these failures with a hybrid architecture combining a stateless virtual waiting room, zone partitioned in memory Sales Processing Units (PUs) for atomic seat holds, synchronous ACID payment confirmation with automatic refund recovery for late callbacks, and three isolated role based subdomains (\code{vtix.*}, \code{gate.*}, \code{organizer.*}) including offline Ed25519 QR verification.
-
-    The design is documented through 18 synchronized UML diagrams and 7 Architecture Decision Records, and verified through a primary Node.js v22 implementation (7 hexagonal ports, bilingual English and Vietnamese web portals, 26 passing automated tests, a 2,000 buyer flash sale benchmark with 0 oversells, a 2,174 req/s live HTTP swarm, and live real bank transfer payments via VietQR and SePay) together with a runnable C++20 core port (\code{app-cpp/}) using OpenSSL Ed25519 and 32 OS threads.
-  \end{flushleft}
-
   \vfill
-  {\small Hanoi, December 2026}
+  {\normalsize Hanoi, December 2026}
 \end{titlepage}
 
 \pagenumbering{roman}
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+Major concert ticket launches in Vietnam often fail under sudden traffic spikes. Websites go down within seconds, delayed bank webhooks leave paying buyers without tickets, and stadium WiFi congestion stalls gate check in. \textbf{VTix} addresses these failures with a hybrid architecture combining a stateless virtual waiting room, zone partitioned in memory Sales Processing Units (PUs) for atomic seat holds, synchronous ACID payment confirmation with automatic refund recovery for late callbacks, and three isolated role based subdomains (\code{vtix.*}, \code{gate.*}, \code{organizer.*}) including offline Ed25519 QR verification.
+
+The design is documented through 18 synchronized UML diagrams and 7 Architecture Decision Records, and verified through a primary Node.js v22 implementation (7 hexagonal ports, bilingual English and Vietnamese web portals, 26 passing automated tests, a 2,000 buyer flash sale benchmark with 0 oversells, a 2,174 req/s live HTTP swarm, and live real bank transfer payments via VietQR and SePay) together with a runnable C++20 core port (\code{app-cpp/}) using OpenSSL Ed25519 and 32 OS threads.
+
 \tableofcontents
 \clearpage
 \pagenumbering{arabic}
@@ -546,13 +545,13 @@ Figures~\ref{fig:uc07act} to~\ref{fig:uc07comm} provide the complete analysis ar
 \subsection{Entity Lifecycle State Machines}
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth,height=0.56\textheight,keepaspectratio]{../diagrams/out/11-state-order.png}
+  \includegraphics[width=\textwidth,height=0.45\textheight,keepaspectratio]{../diagrams/out/11-state-order.png}
   \caption{Order State Machine Diagram.}
 \end{figure}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth,height=0.46\textheight,keepaspectratio]{../diagrams/out/12-state-ticket.png}
+  \includegraphics[width=\textwidth,height=0.38\textheight,keepaspectratio]{../diagrams/out/12-state-ticket.png}
   \caption{Ticket State Machine Diagram (transfer QR rotation and 24 hour freeze).}
 \end{figure}
 
