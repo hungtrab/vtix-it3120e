@@ -95,8 +95,8 @@ cd app && docker compose up -d --build
 
 ## Team (5 Members)
 
-- **Member A:** `UC06`, `UC07` (full analysis suite), `UC-I01`, Glossary, Architecture Style Matrix, `ADR-001`–`003`, Component & Process views, Sales PU core & report integration.
-- **Member B:** `UC04`, `UC05`, `UC09`, `UC15`, Business Modeling (Org structure, AS-IS/TO-BE, Domain Model), NFRs, `ADR-007` (storage & sizing), public customer web UI.
-- **Member C:** `UC08` (payment recovery sequence), `UC10`, `Order` state machine, `ADR-004`/`005`, payment adapters & `Reconciler`.
-- **Member D:** `UC01`–`UC03`, `Event` state machine, Deployment view, Design Patterns & Coupling Metrics, Organizer center & Docker/Nginx ops.
-- **Member E:** `UC12`–`UC14`, `Ticket` state machine, `ADR-006` (offline Ed25519 gate), isolated Gate scanner UI & LaTeX Beamer slides.
+- **Tran Quang Hung (20235502):** `UC06`, `UC07` (full analysis suite), `UC-I01`, Glossary, Architecture Style Matrix, `ADR-001`–`003`, Component & Process views, Sales PU core & report integration.
+- **Dinh Quoc Bao (20235478):** `UC04`, `UC05`, `UC09`, `UC15`, Business Modeling (Org structure, AS-IS/TO-BE, Domain Model), NFRs, `ADR-007` (storage & sizing), public customer web UI.
+- **Chu Anh Duc (20230081):** `UC08` (payment recovery sequence), `UC10`, `Order` state machine, `ADR-004`/`005`, payment adapters & `Reconciler`.
+- **Vu Thuong Tin (20230091):** `UC01`–`UC03`, `Event` state machine, Deployment view, Design Patterns & Coupling Metrics, Organizer center & Docker/Nginx ops.
+- **Member 5 (20235566):** `UC12`–`UC14`, `Ticket` state machine, `ADR-006` (offline Ed25519 gate), isolated Gate scanner UI & LaTeX Beamer slides.

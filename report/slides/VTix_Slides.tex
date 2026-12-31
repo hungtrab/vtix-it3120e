@@ -80,8 +80,9 @@
 \title{\texorpdfstring{\huge VTix: High Concurrency\\Event Ticketing Platform}{VTix: High Concurrency Event Ticketing Platform}}
 \subtitle{\texorpdfstring{\normalsize IT3120E System Analysis \& Design \;\textbar\; Instructor: Dr.\ Nguyen Huu Duc}{IT3120E System Analysis and Design}}
 \author{\texorpdfstring{%
-  \small Member A \;\textbullet\; Member B \;\textbullet\; Member C \;\textbullet\; Member D \;\textbullet\; Member E
-}{Member A, Member B, Member C, Member D, Member E}}
+  \footnotesize Tran Quang Hung (20235502) \;\textbullet\; Dinh Quoc Bao (20235478) \;\textbullet\; Chu Anh Duc (20230081)\\[2pt]
+  \footnotesize Vu Thuong Tin (20230091) \;\textbullet\; Member 5 (20235566)
+}{Tran Quang Hung, Dinh Quoc Bao, Chu Anh Duc, Vu Thuong Tin, Member 5}}
 \institute{School of ICT (SoICT), HUST \;\textbar\; December 2026}
 
 \useThinBar
@@ -132,7 +133,7 @@
       \begin{block}{4. Verification, Demo \& Reflection (Slides 14 to 16)}
         \begin{itemize}\setlength{\itemsep}{2pt}
           \item 26/26 automated tests, 2,000 buyer load test \& 2,174 req/s swarm
-          \item 5 to 6 min live demo plan (Members A to E), tradeoffs \& references
+          \item 5 to 6 min live demo plan (all 5 members), tradeoffs \& references
         \end{itemize}
       \end{block}
     \end{column}
@@ -557,7 +558,7 @@
 % ============================================================================
 % SLIDE 15: LIVE DEMO WALKTHROUGH
 % ============================================================================
-\begin{frame}{Live Demo Walkthrough (5 to 6 Minutes, Members A to E)}
+\begin{frame}{Live Demo Walkthrough (5 to 6 Minutes, All 5 Members)}
   \scriptsize
   \renewcommand{\arraystretch}{1.24}
   \setlength{\tabcolsep}{4.5pt}
@@ -565,11 +566,11 @@
     \toprule
     \textbf{Step} & \textbf{Presenter} & \textbf{Subdomain} & \textbf{Live Demonstration Scenario \& Verified Capabilities} \\
     \midrule
-    \textbf{1 (1.0m)} & \textbf{Member A} & \code{vtix.*} & Browse concerts (EN/VI toggle), Argon2id login, Waiting Room admission, atomic seat hold (seated + standing GA) and millisecond seat conflict suggestions (\code{UC04} to \code{UC07}). \\
-    \textbf{2 (1.5m)} & \textbf{Member B} & \code{vtix.*} & Scan live \textbf{VietQR} on banking app (real bank transfer) $\to$ SePay HTTPS webhook confirms order $\to$ instant Ed25519 QR ticket \& Gmail SMTPS receipt; demo cancellation (\code{UC08}, \code{UC09}). \\
-    \textbf{3 (1.0m)} & \textbf{Member C} & \code{vtix.*} / \code{gate.*} & Transfer ticket (\code{UC10}) showing \code{qrVersion+1} revoking old QR; prove strict subdomain isolation (\code{404} on public \code{/internal/*}, \code{403} on cross role APIs). \\
-    \textbf{4 (1.5m)} & \textbf{Member D} & \code{gate.*} & Scan QR via live camera (\code{jsQR}); toggle \textbf{Offline Mode} $\to$ verify Ed25519 locally $\to$ simulate \code{C23} dual gate duplicate scan \& security conflict alert on reconnect (\code{UC13}). \\
-    \textbf{5 (1.0m)} & \textbf{Member E} & \code{organizer.*} & Publish live event synced to \code{vtix.*}, inspect T+7 settlement, trigger \code{PU-1} crash $\to$ \code{PU-2} failover, and run \code{26/26} Node.js tests + C++20 32 thread load test (\code{UC01}, \code{UC14}). \\
+    \textbf{1 (1.0m)} & \textbf{Tran Quang Hung} & \code{vtix.*} & Browse concerts (EN/VI toggle), Argon2id login, Waiting Room admission, atomic seat hold (seated + standing GA) and millisecond seat conflict suggestions (\code{UC04} to \code{UC07}). \\
+    \textbf{2 (1.5m)} & \textbf{Dinh Quoc Bao} & \code{vtix.*} & Scan live \textbf{VietQR} on banking app (real bank transfer) $\to$ SePay HTTPS webhook confirms order $\to$ instant Ed25519 QR ticket \& Gmail SMTPS receipt; demo cancellation (\code{UC08}, \code{UC09}). \\
+    \textbf{3 (1.0m)} & \textbf{Chu Anh Duc} & \code{vtix.*} / \code{gate.*} & Transfer ticket (\code{UC10}) showing \code{qrVersion+1} revoking old QR; prove strict subdomain isolation (\code{404} on public \code{/internal/*}, \code{403} on cross role APIs). \\
+    \textbf{4 (1.5m)} & \textbf{Vu Thuong Tin} & \code{gate.*} & Scan QR via live camera (\code{jsQR}); toggle \textbf{Offline Mode} $\to$ verify Ed25519 locally $\to$ simulate \code{C23} dual gate duplicate scan \& security conflict alert on reconnect (\code{UC13}). \\
+    \textbf{5 (1.0m)} & \textbf{Member 5} & \code{organizer.*} & Publish live event synced to \code{vtix.*}, inspect T+7 settlement, trigger \code{PU-1} crash $\to$ \code{PU-2} failover, and run \code{26/26} Node.js tests + C++20 32 thread load test (\code{UC01}, \code{UC14}). \\
     \bottomrule
   \end{tabularx}
 
@@ -624,7 +625,8 @@
   {\footnotesize IT3120E System Analysis \& Design \;\textbar\; School of ICT (SoICT), HUST}\\[2pt]
   {\footnotesize Instructor: Dr.\ Nguyen Huu Duc}\\[10pt]
   {\footnotesize\bfseries Team Members (5):}\\[2pt]
-  {\scriptsize Member A \;\textbullet\; Member B \;\textbullet\; Member C \;\textbullet\; Member D \;\textbullet\; Member E}\\[10pt]
+  {\scriptsize Tran Quang Hung (20235502) \;\textbullet\; Dinh Quoc Bao (20235478)}\\[2pt]
+  {\scriptsize Chu Anh Duc (20230081) \;\textbullet\; Vu Thuong Tin (20230091) \;\textbullet\; Member 5 (20235566)}\\[10pt]
   {\scriptsize Deliverables: 30p LaTeX Report PDF \;\textbullet\; 18 Verified UML Diagrams \;\textbullet\; Node.js + C++20 Codebase \;\textbullet\; Live Demo}
 }
 
