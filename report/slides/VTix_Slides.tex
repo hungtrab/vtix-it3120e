@@ -11,7 +11,7 @@
 \usepackage{graphicx}
 \usepackage{hyperref}
 
-% Layout margins calibrated for HUST 16:9 red template
+% Layout margins calibrated for HUST 16:9 blue template
 \def\slideContentLeftMargin{0.60cm}
 \def\slideContentRightMargin{0.60cm}
 \def\hustHeaderHeight{0.82cm}
@@ -165,7 +165,7 @@
 
       \vspace{0.12cm}
       \begin{block}{Engineering Focus of VTix}
-        Prioritize \textbf{high concurrency OLTP integrity} ($\sim$25 to 35 GB/yr relational data) over unnecessary PB scale infrastructure: fair waiting room, atomic zone locking, zero dropped paid orders, and offline gate check in.
+        Focus on \textbf{high concurrency transaction integrity} ($\sim$25 to 35 GB/yr relational data) instead of oversized cluster infrastructure: fair waiting room, atomic zone locking, zero dropped paid orders, and offline gate check in.
       \end{block}
     \end{column}
     \begin{column}{0.485\textwidth}
@@ -264,7 +264,7 @@
         \item \textbf{Atomic Seated Lock:} Owning \code{SalesPU} locks all selected seats atomically in memory and mirrors \code{SeatHold} (7m TTL) to standby PU.
         \item \textbf{Standing GA Counter (C11):} General admission zones decrement \code{capacity - soldCount - heldCount} atomically in PU memory.
         \item \textbf{Zero Partial Locks (C08):} Millisecond conflict aborts cleanly and suggests nearest free seats in the same zone.
-        \item \textbf{Transparent Failover (C12):} Primary PU failure routes directly to the promoted standby PU holding mirrored state.
+        \item \textbf{Automatic Failover (C12):} Primary PU failure routes directly to the promoted standby PU holding mirrored state.
       \end{itemize}
     \end{column}
     \begin{column}{0.59\textwidth}
@@ -282,7 +282,7 @@
   \begin{columns}[T, onlytextwidth]
     \begin{column}{0.435\textwidth}
       \scriptsize
-      \textbf{Eliminating ``Paid Without Ticket'' (ADR-005):}
+      \textbf{Preventing ``Paid Without Ticket'' (ADR-005):}
       \begin{itemize}\setlength{\itemsep}{2.5pt}
         \item \textbf{Live VietQR + SePay:} Real NAPAS 247 bank transfer QR verified via HTTPS webhook (Tailscale Funnel); swappable with \code{VNPay} (HMAC-SHA512) \& \code{Fake}.
         \item \textbf{Atomic CAS Extension:} \code{Held} to \code{PaymentPending} adds +10m ($\le$17m total); buyer cancellation (\code{Expired}) releases seats immediately.
@@ -330,7 +330,7 @@
   \vspace{0.20cm}
   \begin{columns}[T, onlytextwidth]
     \begin{column}{0.44\textwidth}
-      \begin{block}{Why Hybrid Wins (ADR-001)}
+      \begin{block}{Why Hybrid Fits Best (ADR-001)}
         \begin{itemize}\setlength{\itemsep}{2pt}
           \item \textbf{Space Based} confined \textit{only} to hot seat holding (100$\times$ spike).
           \item \textbf{Service Based + ACID DB} handles checkout \& finance (bounded by finite venue seats).
@@ -448,7 +448,7 @@
 % ============================================================================
 % SLIDE 12: OFFLINE GATE CHECK IN (CAP AP TRADEOFF)
 % ============================================================================
-\begin{frame}{Offline Gate Check In: Conscious CAP AP Tradeoff}
+\begin{frame}{Offline Gate Check In: CAP AP Tradeoff}
   \begin{columns}[T, onlytextwidth]
     \begin{column}{0.435\textwidth}
       \scriptsize
@@ -525,7 +525,7 @@
         Confirmed Tickets Sold & \textbf{100} & 100 & \pass \\
         Seat Oversells (\code{oversell}) & \textbf{0} & 0 (NFR-04) & \pass \\
         Paid Without Ticket & \textbf{0} & 0 (NFR-05) & \pass \\
-        Hold Conflicts Handled & 1,900 & Graceful & \pass \\
+        Hold Conflicts Handled & 1,900 & Cleanly rejected & \pass \\
         Latency \code{p50 / p95} & \textbf{0.117 / 5.755 ms} & $<$50 ms & \pass \\
         Total Flash Sale Run & \textbf{1.38 s} & $<$5 s & \pass \\
         \bottomrule
@@ -564,7 +564,7 @@
   \setlength{\tabcolsep}{4.5pt}
   \begin{tabularx}{\textwidth}{@{}c l l L@{}}
     \toprule
-    \textbf{Step} & \textbf{Presenter} & \textbf{Subdomain} & \textbf{Live Demonstration Scenario \& Verified Capabilities} \\
+    \textbf{Step} & \textbf{Presenter} & \textbf{Subdomain} & \textbf{Demo Scenario \& Key Checks} \\
     \midrule
     \textbf{1 (1.0m)} & \textbf{Tran Quang Hung} & \code{vtix.*} & Browse concerts (EN/VI toggle), Argon2id login, Waiting Room admission, atomic seat hold (seated + standing GA) and millisecond seat conflict suggestions (\code{UC04} to \code{UC07}). \\
     \textbf{2 (1.5m)} & \textbf{Dinh Quoc Bao} & \code{vtix.*} & Scan live \textbf{VietQR} on banking app (real bank transfer) $\to$ SePay HTTPS webhook confirms order $\to$ instant Ed25519 QR ticket \& Gmail SMTPS receipt; demo cancellation (\code{UC08}, \code{UC09}). \\
@@ -575,7 +575,7 @@
   \end{tabularx}
 
   \vspace{0.18cm}
-  \begin{block}{Defense Contingency}
+  \begin{block}{Backup Plan}
     Primary demo runs live on \code{homecoming} (\code{100.98.236.6}) with Tailscale Funnel HTTPS; identical local Docker/Node SQLite WAL stack serves as an offline backup if classroom WiFi drops.
   \end{block}
 \end{frame}
@@ -598,7 +598,7 @@
         \begin{itemize}\setlength{\itemsep}{2pt}
           \item Confine Space Based complexity strictly to flash sale seat holding; keep financial commits synchronous ACID.
           \item Subdomain \& RBAC isolation shrinks attack surface and shields venue entry from public sale traffic.
-          \item Idempotent webhooks, 60s Reconciler, persisted Ed25519 keys, and startup hydration prevent silent edge case bugs.
+          \item Idempotent webhooks, 60s Reconciler, persisted Ed25519 keys, and startup hydration prevent hard to debug production bugs.
         \end{itemize}
       \end{block}
     \end{column}

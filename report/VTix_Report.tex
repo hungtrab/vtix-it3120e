@@ -65,9 +65,11 @@
 \pagenumbering{roman}
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-Major concert ticket launches in Vietnam often fail under sudden traffic spikes. Websites go down within seconds, delayed bank webhooks leave paying buyers without tickets, and stadium WiFi congestion stalls gate check in. \textbf{VTix} addresses these failures with a hybrid architecture combining a stateless virtual waiting room, zone partitioned in memory Sales Processing Units (PUs) for atomic seat holds, synchronous ACID payment confirmation with automatic refund recovery for late callbacks, and three isolated role based subdomains (\code{vtix.*}, \code{gate.*}, \code{organizer.*}) including offline Ed25519 QR verification.
+Large concert ticket sales in Vietnam often fail when thousands of buyers visit a ticketing site at the exact same second. Standard monolithic systems can crash immediately under seat lock contention, lose paid orders when bank webhooks arrive late, and stall at venue gates when stadium WiFi becomes congested.
 
-The design is documented through 18 synchronized UML diagrams and 7 Architecture Decision Records, and verified through a primary Node.js v22 implementation (7 hexagonal ports, bilingual English and Vietnamese web portals, 26 passing automated tests, a 2,000 buyer flash sale benchmark with 0 oversells, a 2,174 req/s live HTTP swarm, and live real bank transfer payments via VietQR and SePay) together with a runnable C++20 core port (\code{app-cpp/}) using OpenSSL Ed25519 and 32 OS threads.
+\textbf{VTix} addresses these problems with a hybrid architecture. It combines a stateless virtual waiting room, zone partitioned in memory Sales Processing Units (PUs) for atomic seat holds, synchronous ACID database commits with automatic refund recovery for late payment callbacks, and three isolated subdomains (\code{vtix.*}, \code{gate.*}, \code{organizer.*}) including offline Ed25519 QR gate verification.
+
+The design is documented in 18 UML diagrams and 7 Architecture Decision Records. We implemented the main web platform in Node.js v22 with 7 hexagonal ports, bilingual English and Vietnamese portals, 26 automated tests, a 2,000 buyer flash sale benchmark (0 oversells), a 2,174 req/s HTTP load test, and live real bank transfers via VietQR and SePay. To verify language portability in practice, we also ported the 7 port core to C++20 (\code{app-cpp/}) using OpenSSL Ed25519 and 32 OS threads.
 
 \tableofcontents
 \clearpage
@@ -79,7 +81,7 @@ The design is documented through 18 synchronized UML diagrams and 7 Architecture
 \chapter{Problem Statement}
 
 \section{Context and Observed Failures}
-Large concert ticket sales in Vietnam have repeatedly exposed concurrency bottlenecks in conventional monolithic ticketing platforms. When ticket sales opened for the \textit{Anh Trai Vuot Ngan Chong Gai} (\textit{Call Me by Fire}) concert on Ticketbox, roughly 155,000 fans joined the queue at the same time. Public news reports documented three main failures:
+Recent large concerts in Vietnam have shown that standard monolithic ticketing websites often struggle when tens of thousands of fans try to buy tickets at the exact same time. When sales opened for the \textit{Anh Trai Vuot Ngan Chong Gai} (\textit{Call Me by Fire}) concert on Ticketbox, roughly 155,000 fans joined the queue simultaneously. News reports documented three main failures:
 \begin{enumerate}
   \item \textbf{Immediate Availability Collapse:} The web application crashed within one second of opening under heavy seat lock contention on a single database (Lao Dong, Nov 2024).
   \item \textbf{Paid Without Ticket:} Buyers had money deducted from their bank or digital wallet accounts, yet received ``Sold Out'' or cancellation emails because delayed payment callbacks arrived after seat holds expired, leaving funds stuck for hours (Lao Dong, Dec 2024).
@@ -90,7 +92,7 @@ Large concert ticket sales in Vietnam have repeatedly exposed concurrency bottle
 \textbf{VTix} is an independent event ticketing platform built specifically around these failure modes. It covers \textbf{14 active Use Cases} (\code{UC01} to \code{UC10}, \code{UC12} to \code{UC15}) and \textbf{1 included Use Case} (\code{UC-I01}), served across \textbf{3 isolated RBAC subdomains}: \code{vtix.*} for Customers, \code{gate.*} for GateStaff, and \code{organizer.*} for Organizers and Administrators. Official secondary resale (\code{UC11}) was intentionally excluded from the public customer UI in version 1 to keep the ticket lifecycle centered on primary sales and safe peer to peer transfer (\code{UC10}).
 
 \section{Proposed Solution Summary}
-Instead of building an oversized media cluster, VTix focuses on high concurrency OLTP integrity (about 25 to 35 GB per year of relational data) using a hybrid design:
+Because event ticketing is mainly a transaction heavy workload (about 25 to 35 GB of relational data per year), VTix focuses on concurrency control and database integrity using a hybrid design:
 \begin{itemize}
   \item \textbf{Virtual Waiting Room:} Stateless application tier backed by replicated Redis state to absorb 150,000 to 250,000 concurrent buyers fairly using Fisher Yates pre queue shuffling.
   \item \textbf{Space Based Zone Partitioned Sales PUs (Lecture \code{l05} p.\ 40):} Atomic in memory seat locking per zone with primary and standby mirroring, combined with synchronous ACID database commits (\code{UNIQUE} seat index and \code{CHECK} standing capacity) on payment confirmation.
@@ -250,7 +252,7 @@ Following the functional decomposition structure, VTix groups all 14 active Use 
     \code{UC06} & Customer signed in; queue active. & Solves CAPTCHA, joins deduplicated queue (\code{BR-02}); pre queue shuffled at open (\code{BR-01}); admitted in batches with 10 min HMAC token. & Customer holds single use admission token for \code{UC07}. \\
     \code{UC09} & Customer owns at least 1 \code{Active} ticket. & Opens ``My Tickets''; browser renders scalable SVG QR codes directly from signed payloads. & QR ready for gate entry; 0 static QR files stored. \\
     \code{UC10} & Customer owns \code{Active} ticket before 24h freeze. & Enters recipient email; system revokes old ticket, issues new Ed25519 ticket with \code{qrVersion + 1} (\code{BR-12}), and notifies recipient. & Recipient holds new QR; old screenshot invalid. \\
-    \code{UC12} & Organizer owns non settled event. & Cancels event (batch refund Saga revoking tickets, \code{BR-16}) or reschedules (shifts settlement to \code{T\_new + 7d}, \code{BR-18}). & Affected buyers refunded or notified via Outbox. \\
+    \code{UC12} & Organizer owns unsettled event. & Cancels event (batch refund Saga revoking tickets, \code{BR-16}) or reschedules (shifts settlement to \code{T\_new + 7d}, \code{BR-18}). & Affected buyers refunded or notified via Outbox. \\
     \code{UC14} & Organizer signed in on \code{organizer.*}. & Inspects gross revenue, net payout (95\%), attendee table, and T+7 settlement eligibility. & Report displayed; payout locked until 7d post event. \\
     \code{UC15} & Guest submits email, password, name. & Enforces 5 req/min auth rate limit, hashes password with Argon2id, issues \code{HttpOnly} session cookie, sends welcome email. & Role bound session active (\code{Customer}, \code{GateStaff}, \code{Organizer}). \\
     \code{UC-I01} & Invoked by \code{UC07} or \code{UC08}. & Checks admission token HMAC signature, owner binding, single use \code{jti}, and 4 ticket account cap. & Eligibility approved or rejected with error code. \\
@@ -406,7 +408,7 @@ Following IT3120E Lecture \code{l05} (Richards and Ford), Table~\ref{tab:styles}
 \subsection{Architecture Decision Records (ADR-001 to ADR-007)}
 \begin{itemize}
   \item \textbf{ADR-001 (Hybrid Style):} Combine Service Based core, Space Based Sales PUs strictly behind \code{SeatGridPort}, and Event Driven Transactional Outbox (\code{l05} pp.\ 39, 40).
-  \item \textbf{ADR-002 (Stateless Waiting Room):} Keep queue app pods stateless while storing ranks, per user deduplication, 5 minute grace timestamps, and single use \code{jti} tokens in replicated Redis Cluster (\code{QueueStorePort}).
+  \item \textbf{ADR-002 (Stateless Waiting Room):} Keep queue app pods stateless while storing ranks, one slot per user checks, 5 minute grace timestamps, and single use \code{jti} tokens in replicated Redis Cluster (\code{QueueStorePort}).
   \item \textbf{ADR-003 (Zone Partitioned PUs and Sync ACID Commit):} Partition inventory by zone (\code{PU-1} owns Zones A/B and mirrors C/D; \code{PU-2} owns C/D and mirrors A/B). Keep temporary 7 minute holds in PU memory, but commit confirmed orders and tickets synchronously to PostgreSQL (or SQLite WAL locally) guarded by partial \code{UNIQUE(event\_id, seat\_id)} and \code{CHECK(sold\_count <= capacity)}.
   \item \textbf{ADR-004 (Transactional Outbox):} Write \code{OutboxEvent} rows in the same ACID transaction as \code{Order = Confirmed}; consumers record \code{(consumer, eventId)} in \code{processed\_events} for idempotent delivery.
   \item \textbf{ADR-005 (Payment Reliability):} Use atomic CAS \code{Held} to \code{PaymentPending} (+10 min max, 1 pending order per user), swappable \code{PaymentGatewayPort} adapters (\code{VietQRSePayAdapter}, \code{VNPayAdapter}, \code{FakePaymentAdapter}), idempotent webhook storage, late callback reclaim or auto refund, and a 60 second \code{Reconciler}.
@@ -464,7 +466,7 @@ Following IT3120E Lecture \code{l05} (Richards and Ford), Table~\ref{tab:styles}
 \section{Design Techniques, Patterns, and Coupling Metrics}
 VTix applies standard object oriented and architectural design patterns organized across the three technical tiers required by the design specification:
 \begin{itemize}
-  \item \textbf{Interface and Presentation Layer Patterns:} Strict \textbf{ECB (Entity Control Boundary)} separation prohibits browser screens from accessing domain entities directly and isolates three distinct web portals (\code{vtix.*}, \code{gate.*}, \code{organizer.*}). Each portal keeps view rendering separated from HTTP API clients and uses a lightweight client side dictionary (\code{localStorage}) for instant English and Vietnamese switching.
+  \item \textbf{Interface and Presentation Layer Patterns:} Strict \textbf{ECB (Entity Control Boundary)} separation prevents UI screens from accessing domain entities directly and isolates three distinct web portals (\code{vtix.*}, \code{gate.*}, \code{organizer.*}). Each portal keeps view rendering separated from HTTP API clients and uses a lightweight client side dictionary (\code{localStorage}) for instant English and Vietnamese switching.
   \item \textbf{Web Service and Integration Patterns:} \textbf{Hexagonal Ports and Adapters} defines 7 pure interface contracts (\code{domain/ports.js}) so HTTP handlers and application services remain independent of external SDKs. The \textbf{Strategy and Adapter Pattern} allows switching payment rails (\code{VietQRSePayAdapter}, \code{VNPayAdapter}, \code{FakePaymentAdapter}) and SMTPS mailers (\code{PurelymailGmailSmtpsMailer}) through configuration. The \textbf{Transactional Outbox and Idempotent Consumer Pattern} (\code{ADR-004}) prevents dual write failures between ticket issuance and asynchronous notifications or refund Sagas.
   \item \textbf{Persistence Layer Patterns (Persistent Entities):} The \textbf{Repository Pattern} encapsulates relational storage behind \code{OrderRepositoryPort}, allowing local \code{SqliteOrderRepository} and cloud \code{PostgresOrderRepository} to swap cleanly. The \textbf{State Machine Pattern} enforces legal lifecycle transitions for \code{Order}, \code{Ticket}, \code{Event}, and \code{QueueEntry} using explicit transition tables, atomic Compare and Swap (\code{CAS}) updates, and relational \code{UNIQUE} and \code{CHECK} constraints.
 \end{itemize}
@@ -479,7 +481,7 @@ Table~\ref{tab:metrics} reports Robert C.\ Martin package coupling metrics count
     \toprule
     \textbf{Package} & \textbf{Ca} & \textbf{Ce} & \textbf{I = Ce/(Ca+Ce)} & \textbf{Assessment} \\
     \midrule
-    \code{domain.model} & 6 & 0 & \textbf{0.00} & Maximally stable core (used by 6 app packages); 0 outward links. \\
+    \code{domain.model} & 6 & 0 & \textbf{0.00} & Stable core (used by 6 app packages); 0 outward links. \\
     \code{domain.ports} & 13 & 0 & \textbf{0.00} & 7 pure interface contracts (used by 6 app + 7 adapters); target of DIP. \\
     \code{application.*} (6 pkgs) & 3 & 2 & \textbf{0.40} & Depends only on \code{domain.model} and \code{domain.ports}. \\
     \code{infrastructure.*} (7 pkgs) & 0 & 1 & \textbf{1.00} & Swappable concrete adapters isolated from each other. \\
@@ -609,7 +611,7 @@ Running \code{node {-}{-}test app/test/*.test.js} executes \textbf{26 automated 
   \item \textbf{Waiting Room (\code{C01} to \code{C05}):} Fisher Yates shuffle, multi tab user deduplication, CAPTCHA enforcement, 5 minute grace expiry, and single use user bound HMAC admission token replay checks.
   \item \textbf{Seat Hold and PU Failover (\code{C08} to \code{C12}):} Seat conflict with nearest suggestions, 4 ticket combined cap, 7 minute hold expiry, Standing GA counter plus DB \code{CHECK}, and live \code{PU-1} crash promoting \code{PU-2} standby with 0 oversells.
   \item \textbf{Payment Integrity (\code{C13} to \code{C18}):} CAS \code{Held} to \code{PaymentPending} (+10m, max 1 pending/user), buyer cancellation, late callback reclaim (\code{C13a}) and auto refund (\code{C13b}), duplicate webhook idempotency (\code{C14}), dropped webhook Reconciler (\code{C15}), double payment auto refund (\code{C16}), atomic promo counter (\code{C17}), Outbox idempotent dispatch (\code{C18}), plus VietQR/SePay and VNPay HMAC-SHA512 verification.
-  \item \textbf{Post Purchase, Offline Gate, RBAC, and Rate Limits (\code{C19} to \code{C31}):} Transfer \code{qrVersion+1} revoking old QR (\code{C20}), 24h freeze, offline Ed25519 tamper rejection (\code{C24}), dual gate duplicate conflict alert (\code{C23}), cancel batch refund Saga (\code{C27}), rescheduled T+7 settlement (\code{C28}/\code{C30}), Argon2id auth plus \code{429} rate limit while keeping signed webhooks unthrottled, IDOR \code{403} check on tickets, and subdomain RBAC isolation (\code{404} on \code{:3000/internal/*}, \code{401} unauthenticated, \code{403} cross role).
+  \item \textbf{Post Purchase, Offline Gate, RBAC, and Rate Limits (\code{C19} to \code{C31}):} Transfer \code{qrVersion+1} revoking old QR (\code{C20}), 24h freeze, offline Ed25519 tamper rejection (\code{C24}), dual gate duplicate conflict alert (\code{C23}), cancel batch refund Saga (\code{C27}), rescheduled T+7 settlement (\code{C28}/\code{C30}), Argon2id auth plus \code{429} rate limit while keeping signed webhooks unthrottled, cross account \code{403} check on tickets, and subdomain RBAC isolation (\code{404} on \code{:3000/internal/*}, \code{401} unauthenticated, \code{403} cross role).
 \end{itemize}
 In parallel, \code{make -C app-cpp test asan} passes all \textbf{8/8 C++20 core test suites} (covering \code{C01} to \code{C30}, real OpenSSL Ed25519, and VietQR/SePay parsing) with 0 memory leaks and 0 undefined behavior.
 
@@ -628,7 +630,7 @@ Three stress scripts validate concurrency under in process Node.js load, live HT
     Node.js In Process Buyers / Target Seats (\code{load\_test.js}) & 2,000 / 100 & 2,000 / 100 & PASS \\
     Confirmed Tickets Sold / Seat Oversells & \textbf{100 / 0} & 100 / 0 (NFR-04) & PASS \\
     Paid Without Ticket (\code{paidWithoutTicket}) & \textbf{0} & 0 (NFR-05) & PASS \\
-    Hold Conflicts Gracefully Handled & 1,900 & Graceful & PASS \\
+    Hold Conflicts Handled Cleanly & 1,900 & Rejected cleanly & PASS \\
     Node.js Hold Latency p50 / p95 (1.38 s total) & \textbf{0.117 ms / 5.755 ms} & $<$ 50 ms (NFR-03) & PASS \\
     C++20 32 Thread Benchmark (\code{app-cpp/}, 2,000 / 100 seats) & \textbf{12.47 ms, p95 0.435 ms (0 oversell)} & $<$ 50 ms (NFR-03/12) & PASS \\
     Live HTTP Swarm Peak Throughput (\code{simulate\_users.js}) & \textbf{2,174 req/s (0 oversell)} & $>$ 500 req/s (NFR-01) & PASS \\
@@ -658,8 +660,8 @@ Three stress scripts validate concurrency under in process Node.js load, live HT
 
 \section{Critical Evaluation and Tradeoffs}
 \begin{itemize}
-  \item \textbf{Strengths:} Directly solves the documented concert ticketing failures without oversized cluster infrastructure; keeps business logic decoupled behind 7 hexagonal ports (proven in both Node.js and C++20); enforces genuine network and RBAC separation across \code{vtix.*}, \code{gate.*}, and \code{organizer.*}; verified live with real VietQR/SePay payment, Gmail SMTPS delivery, and offline Ed25519 QR verification.
-  \item \textbf{Known Tradeoffs:} Choosing CAP AP availability at offline venue gates accepts a narrow window where two disconnected gates could admit identical screenshots at the same time. We bound this risk through the 24 hour transfer freeze, zone bound gates, Ed25519 signatures, and immediate conflict alerts on reconnect. Likewise, the single node SQLite WAL deployment keeps operational cost low for a student project, whereas horizontal production scale requires swapping in PostgreSQL and Redis Cluster adapters behind \code{OrderRepositoryPort} and \code{QueueStorePort}.
+  \item \textbf{Strengths:} Directly addresses the documented concert ticketing failures without oversized cluster infrastructure; keeps business logic decoupled behind 7 hexagonal ports (verified in both Node.js and C++20); separates public, gate, and organizer traffic at both Nginx and application layers; tested live with real VietQR/SePay bank transfers, Gmail SMTPS delivery, and offline Ed25519 QR checks.
+  \item \textbf{Known Tradeoffs:} Choosing CAP AP availability at offline venue gates leaves a narrow window where two disconnected gates could admit identical screenshots at the same time. We limit this risk with the 24 hour transfer freeze, zone bound gates, Ed25519 signatures, and immediate conflict alerts on reconnect. In addition, our deployed prototype uses single node SQLite WAL to keep student hosting simple; scaling horizontally across multiple servers requires plugging in PostgreSQL and Redis Cluster adapters behind \code{OrderRepositoryPort} and \code{QueueStorePort}.
 \end{itemize}
 
 % ============================================================================
@@ -667,7 +669,7 @@ Three stress scripts validate concurrency under in process Node.js load, live HT
 % ============================================================================
 \chapter{Conclusion and Future Work}
 
-VTix applies system analysis and architecture tradeoffs directly to documented failures in Vietnamese concert ticketing. Across 18 synchronized UML diagrams, 7 Architecture Decision Records, a 7 port hexagonal Node.js application, a runnable C++20 reference port, 26 passing automated tests, and live VietQR/SePay bank transfer verification, the platform maintains zero overselling and zero dropped paid orders while staying practical for a five student team.
+This project designed and implemented VTix to solve the main concurrency, payment reliability, and venue check in problems observed in large concert launches. Using 18 UML diagrams, 7 Architecture Decision Records, a 7 port hexagonal Node.js web application, and a C++20 core port, we verified that the system prevents overselling and recovers cleanly from late or dropped payment webhooks while remaining manageable for a five student team.
 
 Planned next steps for multi node production rollout include:
 \begin{enumerate}
