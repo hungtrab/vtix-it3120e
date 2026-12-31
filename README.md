@@ -99,4 +99,4 @@ cd app && docker compose up -d --build
 - **Dinh Quoc Bao (20235478):** `UC04`, `UC05`, `UC09`, `UC15`, Business Modeling (Org structure, AS-IS/TO-BE, Domain Model), NFRs, `ADR-007` (storage & sizing), public customer web UI.
 - **Chu Anh Duc (20230081):** `UC08` (payment recovery sequence), `UC10`, `Order` state machine, `ADR-004`/`005`, payment adapters & `Reconciler`.
 - **Vu Thuong Tin (20230091):** `UC01`–`UC03`, `Event` state machine, Deployment view, Design Patterns & Coupling Metrics, Organizer center & Docker/Nginx ops.
-- **Member 5 (20235566):** `UC12`–`UC14`, `Ticket` state machine, `ADR-006` (offline Ed25519 gate), isolated Gate scanner UI & LaTeX Beamer slides.
+- **Nguyen Dinh Truong (20235566):** `UC12`–`UC14`, `Ticket` state machine, `ADR-006` (offline Ed25519 gate), isolated Gate scanner UI & LaTeX Beamer slides.

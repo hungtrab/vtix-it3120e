@@ -81,8 +81,8 @@
 \subtitle{\texorpdfstring{\normalsize IT3120E System Analysis \& Design \;\textbar\; Instructor: Dr.\ Nguyen Huu Duc}{IT3120E System Analysis and Design}}
 \author{\texorpdfstring{%
   \footnotesize Tran Quang Hung (20235502) \;\textbullet\; Dinh Quoc Bao (20235478) \;\textbullet\; Chu Anh Duc (20230081)\\[2pt]
-  \footnotesize Vu Thuong Tin (20230091) \;\textbullet\; Member 5 (20235566)
-}{Tran Quang Hung, Dinh Quoc Bao, Chu Anh Duc, Vu Thuong Tin, Member 5}}
+  \footnotesize Vu Thuong Tin (20230091) \;\textbullet\; Nguyen Dinh Truong (20235566)
+}{Tran Quang Hung, Dinh Quoc Bao, Chu Anh Duc, Vu Thuong Tin, Nguyen Dinh Truong}}
 \institute{School of ICT (SoICT), HUST \;\textbar\; December 2026}
 
 \useThinBar
@@ -570,7 +570,7 @@
     \textbf{2 (1.5m)} & \textbf{Dinh Quoc Bao} & \code{vtix.*} & Scan live \textbf{VietQR} on banking app (real bank transfer) $\to$ SePay HTTPS webhook confirms order $\to$ instant Ed25519 QR ticket \& Gmail SMTPS receipt; demo cancellation (\code{UC08}, \code{UC09}). \\
     \textbf{3 (1.0m)} & \textbf{Chu Anh Duc} & \code{vtix.*} / \code{gate.*} & Transfer ticket (\code{UC10}) showing \code{qrVersion+1} revoking old QR; prove strict subdomain isolation (\code{404} on public \code{/internal/*}, \code{403} on cross role APIs). \\
     \textbf{4 (1.5m)} & \textbf{Vu Thuong Tin} & \code{gate.*} & Scan QR via live camera (\code{jsQR}); toggle \textbf{Offline Mode} $\to$ verify Ed25519 locally $\to$ simulate \code{C23} dual gate duplicate scan \& security conflict alert on reconnect (\code{UC13}). \\
-    \textbf{5 (1.0m)} & \textbf{Member 5} & \code{organizer.*} & Publish live event synced to \code{vtix.*}, inspect T+7 settlement, trigger \code{PU-1} crash $\to$ \code{PU-2} failover, and run \code{26/26} Node.js tests + C++20 32 thread load test (\code{UC01}, \code{UC14}). \\
+    \textbf{5 (1.0m)} & \textbf{Nguyen Dinh Truong} & \code{organizer.*} & Publish live event synced to \code{vtix.*}, inspect T+7 settlement, trigger \code{PU-1} crash $\to$ \code{PU-2} failover, and run \code{26/26} Node.js tests + C++20 32 thread load test (\code{UC01}, \code{UC14}). \\
     \bottomrule
   \end{tabularx}
 
@@ -626,7 +626,8 @@
   {\footnotesize Instructor: Dr.\ Nguyen Huu Duc}\\[10pt]
   {\footnotesize\bfseries Team Members (5):}\\[2pt]
   {\scriptsize Tran Quang Hung (20235502) \;\textbullet\; Dinh Quoc Bao (20235478)}\\[2pt]
-  {\scriptsize Chu Anh Duc (20230081) \;\textbullet\; Vu Thuong Tin (20230091) \;\textbullet\; Member 5 (20235566)}\\[10pt]
+  {\scriptsize Chu Anh Duc (20230081) \;\textbullet\; Vu Thuong Tin (20230091)}\\[2pt]
+  {\scriptsize Nguyen Dinh Truong (20235566)}\\[10pt]
   {\scriptsize Deliverables: 30p LaTeX Report PDF \;\textbullet\; 18 Verified UML Diagrams \;\textbullet\; Node.js + C++20 Codebase \;\textbullet\; Live Demo}
 }
 
